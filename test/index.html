@@ -198,9 +198,8 @@
         #guidePanel {
             display: none;
             margin: 0 auto 8px;
+            box-sizing: border-box;
             max-width: 100%;
-            max-height: 17vh;
-            width: auto;
             height: auto;
             background: #fffdf5;
             border: 3px solid #27ae60;
@@ -217,14 +216,16 @@
             background: #fdecea;
         }
 
-        @media (orientation: portrait) {
-            #guidePanel {
-                max-height: 22vh;
-            }
+        .canvas-container.avec-modele {
+            /* Le modèle du haut est presque aussi large que le cadre : ils se partagent la hauteur. */
+            max-width: calc((100vh - 375px) / 1.15 + 14px);
         }
 
-        .canvas-container.avec-modele {
-            max-width: calc((83vh - 360px) * 10 / 7 + 14px);
+        /* À l'horizontale, la hauteur manque : le modèle est un peu moins haut. */
+        @media (orientation: landscape) {
+            .canvas-container.avec-modele {
+                max-width: calc((100vh - 375px) / 1.0 + 14px);
+            }
         }
 
         .series-progress {
@@ -1272,11 +1273,22 @@
             const margin = guide.xh * 0.45;
             panel.box = { x: minX - margin, y: minY - margin, w: maxX - minX + 2 * margin, h: maxY - minY + 2 * margin };
             // Résolution interne assez fine pour un affichage net.
-            panel.scale = Math.min(1, 900 / panel.box.w);
+            panel.scale = Math.min(1.5, 1400 / panel.box.w);
             panelCanvas.width = Math.round(panel.box.w * panel.scale);
             panelCanvas.height = Math.round(panel.box.h * panel.scale);
             panelCanvas.classList.add('show');
             panelCanvas.classList.remove('erreur');
+            sizeGuidePanel();
+        }
+
+        // Le modèle prend la largeur du cadre, sans dépasser 45 % (30 % à l'horizontale) de cette largeur en hauteur.
+        function sizeGuidePanel() {
+            const panelCanvas = document.getElementById('guidePanel');
+            if (!panelCanvas.classList.contains('show')) return;
+            const frameWidth = document.querySelector('.canvas-container').getBoundingClientRect().width;
+            const ratio = panelCanvas.width / panelCanvas.height;
+            const maxShare = window.matchMedia('(orientation: landscape)').matches ? 0.3 : 0.45;
+            panelCanvas.style.width = `${Math.round(Math.min(frameWidth, frameWidth * maxShare * ratio))}px`;
         }
 
         function flashGuideError() {
@@ -1525,6 +1537,7 @@
         window.addEventListener('resize', () => {
             if (currentWord) {
                 updateModelTextFontSize();
+                sizeGuidePanel();
             }
         });
     </script>
