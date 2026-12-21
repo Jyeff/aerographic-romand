@@ -492,7 +492,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
-    <script src="ductus.js?v=20261221f"></script>
+    <script src="ductus.js?v=20261221h"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -993,7 +993,7 @@
             guide.xh = xh;
             guide.tolerance = Math.max(14, xh * 0.3);
             guide.lookAhead = Math.max(20, Math.round(xh * 0.6));
-            guide.checkRadius = Math.max(10, xh * 0.17);
+            guide.checkRadius = Math.max(12, xh * 0.25);
             for (const stroke of plan.strokes) stroke.checkpoints = findCheckpoints(stroke.points, xh);
             setupGuidePanel();
             guide.active = true;
@@ -1021,12 +1021,27 @@
                 }
             }
             if (best >= 0) result.push(best);
-            return result;
+            // Le point retenu est le vrai bout du demi-tour : le plus éloigné des deux côtés du virage.
+            return result.map(c => {
+                const a = points[Math.max(0, c - w)], b = points[Math.min(points.length - 1, c + w)];
+                const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                let tip = c, far = -1;
+                for (let i = Math.max(0, c - w); i <= Math.min(points.length - 1, c + w); i++) {
+                    const d = Math.hypot(points[i].x - mx, points[i].y - my);
+                    if (d > far) { far = d; tip = i; }
+                }
+                return tip;
+            }).filter(c => {
+                // Vrai demi-tour seulement : on revient sur ses pas (les deux côtés se touchent).
+                // Un simple angle (haut du r, pointe du v) n'est pas un passage obligé.
+                const a = points[Math.max(0, c - 2 * w)], b = points[Math.min(points.length - 1, c + 2 * w)];
+                return Math.hypot(a.x - b.x, a.y - b.y) < w * 1.2;
+            });
         }
 
         function nextCheckpoint() {
             const cps = currentStroke().checkpoints || [];
-            for (const c of cps) if (c > guide.progress) return c;
+            for (const c of cps) if (c > guide.progress && !guide.passedSet.has(c)) return c;
             return Infinity;
         }
 
@@ -1036,7 +1051,7 @@
             guide.progressAtDown = 0;
             guide.accepted = [];
             guide.gesture = null;
-            guide.passed = -1;
+            guide.passedSet = new Set();
             guide.done = false;
             guideMessage('Regarde le modèle en haut, pose le doigt sur le point vert et suis le chemin.');
             renderGuide();
@@ -1071,6 +1086,7 @@
                 return;
             }
             guide.progressAtDown = guide.progress;
+            guide.travel = 0;
             guide.gesture = [p];
             guideMessage('');
             // Un point (sur le i, par exemple) : toucher le point vert suffit.
@@ -1101,16 +1117,45 @@
             const dist = i => Math.hypot(path[i].x - p.x, path[i].y - p.y);
             // Le chemin validé n'avance pas plus vite que le doigt : pas de saut d'un aller à un
             // retour sur le même trait (jambage du m) ni d'un côté à l'autre d'une boucle.
-            const maxAdvance = Math.ceil(stepLength * 1.6 + 6);
-            // On ne dépasse pas un point de passage obligé tant que le doigt ne l'a pas atteint.
-            const checkpoint = nextCheckpoint();
-            if (checkpoint !== Infinity && dist(checkpoint) <= guide.checkRadius) guide.passed = checkpoint;
-            const barrier = checkpoint !== Infinity && guide.passed !== checkpoint ? checkpoint : path.length - 1;
+            // (Si le doigt prend un raccourci, l'avance permise grandit avec le chemin qu'il a fait depuis.)
+            guide.travel = (guide.travel || 0) + stepLength;
+            const maxAdvance = Math.ceil(Math.min(guide.travel, guide.xh * 0.5) * 2.5 + guide.xh * 0.1);
+            // Sens du geste : sur un trait repassé (aller-retour sur le même jambage), seul le
+            // morceau parcouru dans le même sens que le doigt peut avancer.
+            const back = guide.gesture[Math.max(0, guide.gesture.length - 6)];
+            const mx = p.x - back.x, my = p.y - back.y;
+            const moving = Math.hypot(mx, my) >= 2;
+            const agrees = k => {
+                if (!moving) return true;
+                const a = path[Math.max(0, k - 4)], b = path[Math.min(path.length - 1, k + 4)];
+                return (b.x - a.x) * mx + (b.y - a.y) * my >= 0;
+            };
+            // On ne dépasse pas un point de passage obligé (bout d'un demi-tour) tant que le doigt
+            // ne l'a pas atteint ; arrivé tout près, même en arrondissant le virage, on le franchit
+            // dès que le doigt repart dans l'autre sens.
+            const cps = currentStroke().checkpoints || [];
+            // Demi-tours tout proches devant le doigt : on note ceux qu'il a atteints.
+            for (const c of cps) {
+                if (c <= guide.progress || c - guide.progress > guide.xh * 0.6) continue;
+                if (dist(c) <= guide.checkRadius) guide.passedSet.add(c);
+            }
+            // On les franchit un par un, dans l'ordre, quand le doigt repart dans l'autre sens.
+            for (const c of cps) {
+                if (c <= guide.progress) continue;
+                if (c - guide.progress > guide.xh * 0.6 || !guide.passedSet.has(c)) break;
+                if (moving && dist(c) <= guide.tolerance && agrees(Math.min(path.length - 1, c + 6))) {
+                    guide.progress = c;
+                } else {
+                    break;
+                }
+            }
+            const pending = nextCheckpoint();
+            const barrier = pending === Infinity ? path.length - 1 : pending;
             const limit = Math.min(path.length - 1, guide.progress + maxAdvance, barrier);
             const slack = guide.tolerance * 0.6;
             let best = guide.progress, bestDistance = dist(best);
             for (let k = guide.progress; k < limit && dist(k + 1) <= bestDistance + slack; k++) {
-                if (dist(k + 1) < bestDistance) { bestDistance = dist(k + 1); best = k + 1; }
+                if (dist(k + 1) < bestDistance && agrees(k + 1)) { bestDistance = dist(k + 1); best = k + 1; }
             }
             let nearest = bestDistance;
             for (let i = Math.max(0, guide.progress - 6); i < guide.progress; i++) nearest = Math.min(nearest, dist(i));
@@ -1118,13 +1163,16 @@
                 // Écart : on efface ce geste et on revient au point de reprise.
                 guide.progress = guide.progressAtDown;
                 guide.gesture = null;
-                guide.passed = -1;
+                guide.passedSet = new Set();
                 guideMessage('Oups, tu es sorti du chemin. Regarde le modèle et reprends au point vert.', true);
                 flashGuideError();
                 return;
             }
-            if (best > guide.progress) guide.progress = best;
-            if (guide.progress >= path.length - 3 && nextCheckpoint() === Infinity) completeStroke();
+            if (best > guide.progress) {
+                guide.travel = Math.max(0, guide.travel - (best - guide.progress) / 2.5);
+                guide.progress = best;
+            }
+            if (guide.progress >= path.length - 3 - Math.round(guide.xh * 0.12) && nextCheckpoint() === Infinity) completeStroke();
         }
 
         function completeStroke() {
@@ -1132,7 +1180,7 @@
             guide.gesture = null;
             guide.strokeIndex++;
             guide.progress = 0;
-            guide.passed = -1;
+            guide.passedSet = new Set();
             if (guide.strokeIndex >= guide.plan.strokes.length) {
                 finishGuide();
                 return;
@@ -1308,12 +1356,13 @@
                     const marks = [];
                     starts.forEach((c, k) => {
                         const end = k + 1 < starts.length ? acc[starts[k + 1]] : acc[pts.length - 1];
-                        for (let d = acc[c] + xh * 0.4; d < end - xh * 0.25; d += xh * 1.8) marks.push(d);
+                        for (let d = acc[c] + xh * 0.4; d < end - xh * 0.25; d += xh * 1.2) marks.push(d);
                     });
-                    let m = 0;
-                    for (let i = 1; i < pts.length - 2 && m < marks.length; i++) {
+                    // Seulement les 2 prochaines flèches devant le doigt.
+                    let m = 0, shown = 0;
+                    for (let i = 1; i < pts.length - 2 && m < marks.length && shown < 2; i++) {
                         if (acc[i] >= marks[m]) {
-                            if (i > doneUpTo) panelArrow(pc, pts, i, '#c0392b', xh * 0.17);
+                            if (i > doneUpTo) { panelArrow(pc, pts, i, '#c0392b', xh * 0.17); shown++; }
                             m++;
                         }
                     }
