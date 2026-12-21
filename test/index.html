@@ -492,7 +492,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
-    <script src="ductus.js?v=20261221c"></script>
+    <script src="ductus.js?v=20261221d"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -1285,15 +1285,22 @@
                 panelPolyline(pc, pts, isCurrent ? '#8f99c4' : '#c4c8d8', xh * 0.09);
                 // Partie réussie, en vert.
                 if (doneUpTo > 0) panelPolyline(pc, pts.slice(0, doneUpTo + 1), '#27ae60', xh * 0.16);
-                // Flèches de sens régulièrement espacées sur la partie à faire.
-                if (pts.length > 4) {
+                // Flèches de sens, peu nombreuses : seulement sur le trait en cours, une au départ,
+                // une après chaque changement de direction (haut d'un jambage), et une de loin en loin
+                // sur les longs passages.
+                if (isCurrent && pts.length > 4) {
                     const acc = pathLengths(pts);
-                    const spacing = xh * 0.75;
-                    let next = acc[doneUpTo] + spacing * 0.6;
-                    for (let i = doneUpTo; i < pts.length - 2; i++) {
-                        if (acc[i] >= next) {
-                            panelArrow(pc, pts, i, isCurrent ? '#c0392b' : '#dba8a4', xh * 0.17);
-                            next += spacing;
+                    const starts = [0].concat(stroke.checkpoints || []);
+                    const marks = [];
+                    starts.forEach((c, k) => {
+                        const end = k + 1 < starts.length ? acc[starts[k + 1]] : acc[pts.length - 1];
+                        for (let d = acc[c] + xh * 0.4; d < end - xh * 0.25; d += xh * 1.8) marks.push(d);
+                    });
+                    let m = 0;
+                    for (let i = 1; i < pts.length - 2 && m < marks.length; i++) {
+                        if (acc[i] >= marks[m]) {
+                            if (i > doneUpTo) panelArrow(pc, pts, i, '#c0392b', xh * 0.17);
+                            m++;
                         }
                     }
                 }
