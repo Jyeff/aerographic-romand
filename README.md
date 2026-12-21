@@ -2,6 +2,8 @@
 
 Version romande (Suisse, canton de Vaud) d'[Aerographic](https://forge.apps.education.fr/professeurherve/aerographic), l'application libre d'Hervé Allesant pour s'entraîner au geste graphique sur tablette.
 
+Adaptation romande et contact : Jean-François Blondelle, jeanfrancois.blondelle@edu-vd.ch
+
 ## Ce qui change par rapport à l'original
 
 * **Cursive romande (liée)** par défaut : police *NE FR Typo Libre* des cantons de Neuchâtel et de Fribourg (licence libre, CC0), qui reproduit le modèle d'écriture liée enseigné en Suisse romande.
