@@ -191,13 +191,13 @@
     // Majuscules : traits descendants depuis le haut (A, M, N, V, W partent de la pointe du haut).
     // Coordonnées dans le cadre de la lettre : x de 0 (gauche) à 1 (droite), y de 0 (bas) à 1 (haut).
     const BATON_MINUSCULES = {
-        a: [[[0.72, 0.86], [0.4, 1.0], [0.03, 0.5], [0.4, 0.0], [0.76, 0.3]], [[0.82, 1.0], [0.84, 0.1], [1.0, 0.0]]],
+        a: [[[0.72, 0.86], [0.4, 1.0], [0.03, 0.5], [0.4, 0.0], [0.76, 0.3], [0.83, 1.0], [0.84, 0.1], [1.0, 0.0]]],
         b: [[[0.06, 1.0], [0.06, 0.02]], [[0.08, 0.48], [0.5, 0.6], [0.97, 0.3], [0.5, 0.0], [0.1, 0.03]]],
         c: [[[0.95, 0.86], [0.55, 1.0], [0.03, 0.5], [0.55, 0.0], [0.97, 0.12]]],
-        d: [[[0.74, 0.52], [0.4, 0.6], [0.03, 0.3], [0.4, 0.0], [0.78, 0.18]], [[0.86, 1.0], [0.87, 0.06], [1.0, 0.0]]],
+        d: [[[0.74, 0.52], [0.4, 0.6], [0.03, 0.3], [0.4, 0.0], [0.78, 0.18], [0.86, 1.0], [0.87, 0.06], [1.0, 0.0]]],
         e: [[[0.03, 0.47], [0.96, 0.5], [0.6, 1.0], [0.04, 0.55], [0.5, 0.0], [0.97, 0.1]]],
         f: [[[0.98, 0.95], [0.6, 1.0], [0.3, 0.8], [0.3, 0.0]], [[0.0, 0.58], [0.9, 0.58]]],
-        g: [[[0.74, 0.95], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48]], [[0.84, 1.0], [0.84, 0.25], [0.5, 0.0], [0.08, 0.05]]],
+        g: [[[0.74, 0.95], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48], [0.84, 1.0], [0.84, 0.25], [0.5, 0.0], [0.08, 0.05]]],
         h: [[[0.06, 1.0], [0.06, 0.0], [0.07, 0.5], [0.5, 0.6], [0.94, 0.42], [0.94, 0.0]]],
         i: [[[0.5, 1.0], [0.5, 0.0]]],
         j: [[[0.85, 1.0], [0.85, 0.3], [0.5, 0.0], [0.05, 0.03]]],
@@ -207,11 +207,11 @@
         n: [[[0.06, 1.0], [0.06, 0.0], [0.07, 0.78], [0.5, 1.0], [0.94, 0.72], [0.94, 0.0]]],
         o: [[[0.75, 0.9], [0.45, 1.0], [0.03, 0.5], [0.5, 0.0], [0.97, 0.5], [0.78, 0.9]]],
         p: [[[0.06, 1.0], [0.06, 0.0]], [[0.08, 0.9], [0.5, 1.0], [0.97, 0.7], [0.5, 0.38], [0.1, 0.42]]],
-        q: [[[0.75, 0.9], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48]], [[0.86, 1.0], [0.86, 0.0]]],
+        q: [[[0.75, 0.9], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48], [0.86, 1.0], [0.86, 0.0]]],
         r: [[[0.08, 1.0], [0.08, 0.0], [0.09, 0.75], [0.5, 1.0], [0.95, 0.85]]],
         s: [[[0.92, 0.88], [0.5, 1.0], [0.08, 0.75], [0.5, 0.5], [0.92, 0.25], [0.5, 0.0], [0.03, 0.12]]],
         t: [[[0.3, 1.0], [0.3, 0.12], [0.55, 0.0], [0.98, 0.05]], [[0.0, 0.72], [0.85, 0.72]]],
-        u: [[[0.06, 1.0], [0.06, 0.25], [0.45, 0.0], [0.88, 0.25]], [[0.9, 1.0], [0.9, 0.08], [1.0, 0.0]]],
+        u: [[[0.06, 1.0], [0.06, 0.25], [0.45, 0.0], [0.88, 0.25], [0.9, 1.0], [0.9, 0.08], [1.0, 0.0]]],
         v: [[[0.02, 1.0], [0.5, 0.0], [0.98, 1.0]]],
         w: [[[0.02, 1.0], [0.25, 0.0], [0.5, 0.95], [0.75, 0.0], [0.98, 1.0]]],
         x: [[[0.03, 1.0], [0.97, 0.0]], [[0.97, 1.0], [0.03, 0.0]]],
@@ -227,7 +227,7 @@
         F: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.95, 1.0]], [[0.07, 0.5], [0.85, 0.5]]],
         G: [[[0.95, 0.88], [0.55, 1.0], [0.03, 0.5], [0.55, 0.0], [0.95, 0.12], [0.95, 0.45], [0.6, 0.45]]],
         H: [[[0.06, 1.0], [0.06, 0.0]], [[0.94, 1.0], [0.94, 0.0]], [[0.06, 0.52], [0.94, 0.52]]],
-        I: [[[0.5, 1.0], [0.5, 0.0]]],
+        I: [[[0.5, 1.0], [0.5, 0.0]], [[0.0, 1.0], [1.0, 1.0]], [[0.0, 0.0], [1.0, 0.0]]],
         J: [[[0.8, 1.0], [0.8, 0.25], [0.45, 0.0], [0.05, 0.12]]],
         K: [[[0.07, 1.0], [0.07, 0.0]], [[0.95, 1.0], [0.12, 0.45], [0.97, 0.0]]],
         L: [[[0.07, 1.0], [0.07, 0.0], [0.97, 0.0]]],
@@ -279,9 +279,68 @@
         return line;
     }
 
+    // Lissage d'un chemin de pixels (le squelette fait des marches d'escalier) : le modèle
+    // devient un tracé franc. Les extrémités et les angles vifs (haut d'un jambage qu'on
+    // redescend, pointe du v...) restent en place ; seuls les morceaux entre eux sont lissés.
+    function smoothPath(points, xh) {
+        if (points.length < 5) return points.map(p => ({ x: p.x, y: p.y }));
+        const w = Math.max(3, Math.round(xh * 0.1));
+        const pins = [0];
+        let best = -1, bestCos = 1;
+        for (let i = w; i < points.length - w; i++) {
+            const ax = points[i].x - points[i - w].x, ay = points[i].y - points[i - w].y;
+            const bx = points[i + w].x - points[i].x, by = points[i + w].y - points[i].y;
+            const na = Math.hypot(ax, ay), nb = Math.hypot(bx, by);
+            const cos = na && nb ? (ax * bx + ay * by) / (na * nb) : 1;
+            if (cos < 0.1) {
+                if (cos < bestCos) { bestCos = cos; best = i; }
+            } else if (best >= 0) {
+                pins.push(best); best = -1; bestCos = 1;
+            }
+        }
+        if (best >= 0) pins.push(best);
+        pins.push(points.length - 1);
+        const sigma = Math.max(2, xh * 0.07);
+        const half = Math.ceil(sigma * 2.5);
+        const out = [];
+        for (let s = 0; s < pins.length - 1; s++) {
+            const from = pins[s], to = pins[s + 1];
+            for (let i = from; i < to || (s === pins.length - 2 && i === to); i++) {
+                const reach = Math.min(half, i - from, to - i);
+                let sx = 0, sy = 0, sw = 0;
+                for (let k = -reach; k <= reach; k++) {
+                    const weight = Math.exp(-(k * k) / (2 * sigma * sigma));
+                    sx += points[i + k].x * weight; sy += points[i + k].y * weight; sw += weight;
+                }
+                out.push({ x: sx / sw, y: sy / sw });
+            }
+        }
+        return out;
+    }
+
     // Construit les traits attendus pour un mot déjà dessiné.
     // layout : { xh, baseline, letters: [{ char, x0 }] } en pixels du canevas.
     function planWord(sk, layout, templates = CURSIVE) {
+        // Écriture non liée : chaque lettre a son propre squelette (layout.letterSkeleton),
+        // pour qu'une lettre qui en touche une autre (barre du t ou du f) ne dévie pas le tracé.
+        if (templates.join === false && typeof layout.letterSkeleton === 'function') {
+            const strokes = [], marks = [], missing = [];
+            layout.letters.forEach((letter, i) => {
+                if (letter.x1 === undefined) {
+                    const next = layout.letters[i + 1];
+                    letter.x1 = next ? next.x0 : letter.x0 + layout.xh;
+                }
+            });
+            for (const letter of layout.letters) {
+                if (/\s/.test(letter.char)) continue;
+                const single = Object.assign({}, layout, { letters: [Object.assign({}, letter)], letterSkeleton: null });
+                const part = planWord(layout.letterSkeleton(letter), single, templates);
+                missing.push(...part.missing);
+                for (const stroke of part.strokes) (stroke.kind === 'mark' ? marks : strokes).push(stroke);
+            }
+            marks.sort((a, b) => a.minX - b.minX);
+            return { strokes: strokes.concat(marks), missing };
+        }
         const strokes = [];
         const missing = [];
         let current = null;
@@ -378,8 +437,10 @@
                 return { points: path, letters: [], kind: 'mark', minX };
             })
             .sort((a, b) => a.minX - b.minX);
-        return { strokes: strokes.concat(extras), missing };
+        const all = strokes.concat(extras);
+        for (const stroke of all) stroke.points = smoothPath(stroke.points, layout.xh);
+        return { strokes: all, missing };
     }
 
-    return { thin, skeletonize, nearestSkeletonPixel, shortestPath, components, planWord, CURSIVE, BATON };
+    return { thin, skeletonize, nearestSkeletonPixel, shortestPath, components, smoothPath, planWord, CURSIVE, BATON };
 }));

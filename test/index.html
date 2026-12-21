@@ -194,6 +194,39 @@
             color: #c0392b;
         }
 
+        /* Modèle du tracé guidé, au-dessus du cadre : flèches et numéros, se remplit en vert. */
+        #guidePanel {
+            display: none;
+            margin: 0 auto 8px;
+            max-width: 100%;
+            max-height: 17vh;
+            width: auto;
+            height: auto;
+            background: #fffdf5;
+            border: 3px solid #27ae60;
+            border-radius: 12px;
+            transition: border-color 0.2s;
+        }
+
+        #guidePanel.show {
+            display: block;
+        }
+
+        #guidePanel.erreur {
+            border-color: #c0392b;
+            background: #fdecea;
+        }
+
+        @media (orientation: portrait) {
+            #guidePanel {
+                max-height: 22vh;
+            }
+        }
+
+        .canvas-container.avec-modele {
+            max-width: calc((83vh - 360px) * 10 / 7 + 14px);
+        }
+
         .series-progress {
             display: none;
             font-weight: bold;
@@ -421,6 +454,8 @@
                 Tracez les lettres en suivant le modèle gris :
             </div>
             
+            <canvas id="guidePanel" width="800" height="200" aria-label="Modèle du tracé"></canvas>
+
             <div class="canvas-container">
                 <div id="modelText"></div>
                 <canvas id="drawingCanvas" width="800" height="560"></canvas>
@@ -457,7 +492,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
-    <script src="ductus.js"></script>
+    <script src="ductus.js?v=20261221c"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -663,6 +698,8 @@
             modelTextDiv.textContent = currentWord;
             modelTextDiv.style.fontFamily = fontConfig[currentFont].family;
             document.getElementById('exerciseArea').style.display = 'block';
+            // En tracé guidé, le modèle fléché prend de la place au-dessus : le cadre est un peu moins haut.
+            document.querySelector('.canvas-container').classList.toggle('avec-modele', currentMode === 'guide');
             // La taille dépend de la largeur réellement affichée du canvas.
             updateModelTextFontSize();
             document.getElementById('scoreDisplay').classList.remove('show');
@@ -925,6 +962,7 @@
             document.getElementById('validateBtn').style.display = '';
             document.querySelector('.color-legend').style.display = '';
             guideMessage('');
+            document.getElementById('guidePanel').classList.remove('show');
             if (currentMode !== 'guide') return;
             const templates = currentFont === 'NEFRTypo' ? AerographicDuctus.CURSIVE : AerographicDuctus.BATON;
             const xh = refCtx.measureText('x').actualBoundingBoxAscent;
@@ -937,19 +975,59 @@
                 letters.push({ char, x0, x1: wordLeft + refCtx.measureText(prefix).width });
             }
             const sk = AerographicDuctus.skeletonize(refCtx.getImageData(0, 0, refCanvas.width, refCanvas.height));
-            const plan = AerographicDuctus.planWord(sk, { xh, baseline: baselineY, letters }, templates);
+            const letterSkeleton = letter => {
+                const c = document.createElement('canvas');
+                c.width = refCanvas.width; c.height = refCanvas.height;
+                const lc = c.getContext('2d');
+                lc.font = refCtx.font; lc.textAlign = 'left'; lc.textBaseline = refCtx.textBaseline; lc.fillStyle = '#000';
+                lc.fillText(letter.char, letter.x0, baselineY);
+                return AerographicDuctus.skeletonize(lc.getImageData(0, 0, c.width, c.height));
+            };
+            const plan = AerographicDuctus.planWord(sk, { xh, baseline: baselineY, letters, letterSkeleton }, templates);
             if (plan.missing.length) {
                 const list = [...new Set(plan.missing)].join(', ');
                 guideMessage(`Le tracé guidé n'est pas encore prêt pour : ${list}. Tracé libre pour ce mot.`, true);
                 return;
             }
             guide.plan = plan;
+            guide.xh = xh;
             guide.tolerance = Math.max(14, xh * 0.3);
             guide.lookAhead = Math.max(20, Math.round(xh * 0.6));
+            guide.checkRadius = Math.max(10, xh * 0.17);
+            for (const stroke of plan.strokes) stroke.checkpoints = findCheckpoints(stroke.points, xh);
+            setupGuidePanel();
             guide.active = true;
             document.getElementById('validateBtn').style.display = 'none';
             document.querySelector('.color-legend').style.display = 'none';
             resetGuide();
+        }
+
+        // Points de passage obligés : chaque rebroussement du chemin (haut d'un jambage
+        // qu'on redescend sur le même trait, haut d'une boucle étroite...). Sans eux,
+        // l'élève pourrait couper au pied du jambage, puisque l'aller et le retour se touchent.
+        function findCheckpoints(points, xh) {
+            const w = Math.max(4, Math.round(xh * 0.12));
+            const result = [];
+            let best = -1, bestCos = 1;
+            for (let i = w; i < points.length - w; i++) {
+                const ax = points[i].x - points[i - w].x, ay = points[i].y - points[i - w].y;
+                const bx = points[i + w].x - points[i].x, by = points[i + w].y - points[i].y;
+                const na = Math.hypot(ax, ay), nb = Math.hypot(bx, by);
+                const cos = na && nb ? (ax * bx + ay * by) / (na * nb) : 1;
+                if (cos < -0.2) {
+                    if (cos < bestCos) { bestCos = cos; best = i; }
+                } else if (best >= 0) {
+                    result.push(best); best = -1; bestCos = 1;
+                }
+            }
+            if (best >= 0) result.push(best);
+            return result;
+        }
+
+        function nextCheckpoint() {
+            const cps = currentStroke().checkpoints || [];
+            for (const c of cps) if (c > guide.progress) return c;
+            return Infinity;
         }
 
         function resetGuide() {
@@ -958,8 +1036,9 @@
             guide.progressAtDown = 0;
             guide.accepted = [];
             guide.gesture = null;
+            guide.passed = -1;
             guide.done = false;
-            guideMessage('Pose le doigt sur le point vert et suis la flèche.');
+            guideMessage('Regarde le modèle en haut, pose le doigt sur le point vert et suis le chemin.');
             renderGuide();
         }
 
@@ -972,8 +1051,12 @@
             };
         }
 
+        function currentStroke() {
+            return guide.plan.strokes[guide.strokeIndex];
+        }
+
         function currentPath() {
-            return guide.plan.strokes[guide.strokeIndex].points;
+            return currentStroke().points;
         }
 
         function guideStart(e) {
@@ -984,6 +1067,7 @@
             const target = path[guide.progress];
             if (Math.hypot(p.x - target.x, p.y - target.y) > guide.tolerance * 1.3) {
                 guideMessage('Commence sur le point vert.', true);
+                flashGuideError();
                 return;
             }
             guide.progressAtDown = guide.progress;
@@ -1018,7 +1102,11 @@
             // Le chemin validé n'avance pas plus vite que le doigt : pas de saut d'un aller à un
             // retour sur le même trait (jambage du m) ni d'un côté à l'autre d'une boucle.
             const maxAdvance = Math.ceil(stepLength * 1.6 + 6);
-            const limit = Math.min(path.length - 1, guide.progress + maxAdvance);
+            // On ne dépasse pas un point de passage obligé tant que le doigt ne l'a pas atteint.
+            const checkpoint = nextCheckpoint();
+            if (checkpoint !== Infinity && dist(checkpoint) <= guide.checkRadius) guide.passed = checkpoint;
+            const barrier = checkpoint !== Infinity && guide.passed !== checkpoint ? checkpoint : path.length - 1;
+            const limit = Math.min(path.length - 1, guide.progress + maxAdvance, barrier);
             const slack = guide.tolerance * 0.6;
             let best = guide.progress, bestDistance = dist(best);
             for (let k = guide.progress; k < limit && dist(k + 1) <= bestDistance + slack; k++) {
@@ -1030,11 +1118,13 @@
                 // Écart : on efface ce geste et on revient au point de reprise.
                 guide.progress = guide.progressAtDown;
                 guide.gesture = null;
-                guideMessage('Oups, tu es sorti du chemin. Reprends au point vert.', true);
+                guide.passed = -1;
+                guideMessage('Oups, tu es sorti du chemin. Regarde le modèle et reprends au point vert.', true);
+                flashGuideError();
                 return;
             }
             if (best > guide.progress) guide.progress = best;
-            if (guide.progress >= path.length - 3) completeStroke();
+            if (guide.progress >= path.length - 3 && nextCheckpoint() === Infinity) completeStroke();
         }
 
         function completeStroke() {
@@ -1042,6 +1132,7 @@
             guide.gesture = null;
             guide.strokeIndex++;
             guide.progress = 0;
+            guide.passed = -1;
             if (guide.strokeIndex >= guide.plan.strokes.length) {
                 finishGuide();
                 return;
@@ -1089,6 +1180,7 @@
         function renderGuide() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             if (!guide.plan) return;
+            renderGuidePanel();
             const strokes = guide.plan.strokes;
             // Partie du chemin déjà réussie, en vert.
             for (let s = 0; s < Math.min(guide.strokeIndex, strokes.length); s++) {
@@ -1101,33 +1193,140 @@
             for (const g of guide.accepted) drawPolyline(g, '#2c3e8f', 4);
             if (guide.gesture) drawPolyline(guide.gesture, '#2c3e8f', 4);
             if (guide.done) return;
-            // Point de reprise et flèche du sens.
-            const path = currentPath();
-            const here = path[guide.progress];
-            const ahead = path[Math.min(path.length - 1, guide.progress + Math.round(guide.lookAhead * 0.5))];
+            // Point de reprise (sans flèche : le sens se lit sur le modèle du haut).
+            const here = currentPath()[guide.progress];
             if (!guide.gesture) {
                 ctx.fillStyle = 'rgba(39, 174, 96, 0.9)';
                 ctx.beginPath();
                 ctx.arc(here.x, here.y, Math.max(10, guide.tolerance * 0.45), 0, Math.PI * 2);
                 ctx.fill();
             }
-            const angle = Math.atan2(ahead.y - here.y, ahead.x - here.x);
-            const len = Math.max(26, guide.tolerance * 1.2);
-            const tipX = here.x + Math.cos(angle) * len, tipY = here.y + Math.sin(angle) * len;
-            ctx.strokeStyle = '#c0392b';
-            ctx.fillStyle = '#c0392b';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(here.x + Math.cos(angle) * len * 0.35, here.y + Math.sin(angle) * len * 0.35);
-            ctx.lineTo(tipX, tipY);
-            ctx.stroke();
-            ctx.save();
-            ctx.translate(tipX, tipY);
-            ctx.rotate(angle);
-            ctx.beginPath();
-            ctx.moveTo(10, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+        }
+
+        // ----- Modèle du haut -----
+        const panel = { box: null, scale: 1, flashTimer: null };
+
+        function setupGuidePanel() {
+            const panelCanvas = document.getElementById('guidePanel');
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (const stroke of guide.plan.strokes) for (const p of stroke.points) {
+                minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+                minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+            }
+            const margin = guide.xh * 0.45;
+            panel.box = { x: minX - margin, y: minY - margin, w: maxX - minX + 2 * margin, h: maxY - minY + 2 * margin };
+            // Résolution interne assez fine pour un affichage net.
+            panel.scale = Math.min(1, 900 / panel.box.w);
+            panelCanvas.width = Math.round(panel.box.w * panel.scale);
+            panelCanvas.height = Math.round(panel.box.h * panel.scale);
+            panelCanvas.classList.add('show');
+            panelCanvas.classList.remove('erreur');
+        }
+
+        function flashGuideError() {
+            const panelCanvas = document.getElementById('guidePanel');
+            panelCanvas.classList.add('erreur');
+            clearTimeout(panel.flashTimer);
+            panel.flashTimer = setTimeout(() => panelCanvas.classList.remove('erreur'), 900);
+        }
+
+        function pathLengths(points) {
+            const acc = [0];
+            for (let i = 1; i < points.length; i++) {
+                acc.push(acc[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+            }
+            return acc;
+        }
+
+        function panelArrow(pc, points, i, color, size) {
+            const a = points[Math.max(0, i - 3)], b = points[Math.min(points.length - 1, i + 3)];
+            const angle = Math.atan2(b.y - a.y, b.x - a.x);
+            pc.save();
+            pc.translate(points[i].x, points[i].y);
+            pc.rotate(angle);
+            pc.fillStyle = color;
+            pc.beginPath();
+            pc.moveTo(size, 0); pc.lineTo(-size * 0.8, -size * 0.75); pc.lineTo(-size * 0.8, size * 0.75);
+            pc.closePath();
+            pc.fill();
+            pc.restore();
+        }
+
+        function panelPolyline(pc, points, color, width) {
+            if (!points || points.length < 2) return;
+            pc.strokeStyle = color;
+            pc.lineWidth = width;
+            pc.lineCap = 'round';
+            pc.lineJoin = 'round';
+            pc.beginPath();
+            pc.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) pc.lineTo(points[i].x, points[i].y);
+            pc.stroke();
+        }
+
+        function renderGuidePanel() {
+            const panelCanvas = document.getElementById('guidePanel');
+            if (!guide.plan || !panel.box) return;
+            const pc = panelCanvas.getContext('2d');
+            pc.setTransform(1, 0, 0, 1, 0, 0);
+            pc.clearRect(0, 0, panelCanvas.width, panelCanvas.height);
+            pc.setTransform(panel.scale, 0, 0, panel.scale, -panel.box.x * panel.scale, -panel.box.y * panel.scale);
+            // Le mot en gris très clair.
+            pc.globalAlpha = 0.13;
+            pc.drawImage(refCanvas, 0, 0);
+            pc.globalAlpha = 1;
+            const xh = guide.xh;
+            const strokes = guide.plan.strokes;
+            strokes.forEach((stroke, s) => {
+                const pts = stroke.points;
+                const doneUpTo = s < guide.strokeIndex || guide.done ? pts.length - 1 : (s === guide.strokeIndex ? guide.progress : 0);
+                const isCurrent = s === guide.strokeIndex && !guide.done;
+                // Chemin à faire.
+                panelPolyline(pc, pts, isCurrent ? '#8f99c4' : '#c4c8d8', xh * 0.09);
+                // Partie réussie, en vert.
+                if (doneUpTo > 0) panelPolyline(pc, pts.slice(0, doneUpTo + 1), '#27ae60', xh * 0.16);
+                // Flèches de sens régulièrement espacées sur la partie à faire.
+                if (pts.length > 4) {
+                    const acc = pathLengths(pts);
+                    const spacing = xh * 0.75;
+                    let next = acc[doneUpTo] + spacing * 0.6;
+                    for (let i = doneUpTo; i < pts.length - 2; i++) {
+                        if (acc[i] >= next) {
+                            panelArrow(pc, pts, i, isCurrent ? '#c0392b' : '#dba8a4', xh * 0.17);
+                            next += spacing;
+                        }
+                    }
+                }
+            });
+            // Numéro et point de départ de chaque trait (le trait suivant dessus s'ils se superposent).
+            for (let s = strokes.length - 1; s >= 0; s--) {
+                const stroke = strokes[s], pts = stroke.points;
+                const isCurrent = s === guide.strokeIndex && !guide.done;
+                if (s >= guide.strokeIndex && !guide.done) {
+                    const p0 = pts[0];
+                    const r = xh * 0.17;
+                    pc.fillStyle = isCurrent ? '#27ae60' : '#7f8cc0';
+                    pc.beginPath();
+                    pc.arc(p0.x, p0.y, r, 0, Math.PI * 2);
+                    pc.fill();
+                    if (strokes.length > 1) {
+                        pc.fillStyle = '#ffffff';
+                        pc.font = `bold ${Math.round(r * 1.4)}px sans-serif`;
+                        pc.textAlign = 'center';
+                        pc.textBaseline = 'middle';
+                        pc.fillText(String(s + 1), p0.x, p0.y + r * 0.05);
+                    }
+                }
+            }
+            // Position actuelle.
+            if (!guide.done) {
+                const here = currentPath()[guide.progress];
+                pc.strokeStyle = '#1a6b35';
+                pc.lineWidth = xh * 0.045;
+                pc.beginPath();
+                pc.arc(here.x, here.y, xh * 0.17, 0, Math.PI * 2);
+                pc.stroke();
+            }
         }
 
         function validateDrawing() {

@@ -63,7 +63,7 @@
     </div>
 </div>
 
-<script src="../ductus.js"></script>
+<script src="../ductus.js?v=20261221c"></script>
 <script>
     const MODELES = {
         cursive: { police: 'NEFRTypo', modeles: AerographicDuctus.CURSIVE, lettres: 'a c d e i l m n o u', mots: ['lune', 'maman', 'dodo', 'ici', 'moule', 'école', 'aile', 'commune'] },
@@ -117,7 +117,15 @@
             prefix += ch;
             letters.push({ char: ch, x0, x1: left + ctx.measureText(prefix).width });
         }
-        plan = AerographicDuctus.planWord(sk, { xh, baseline, letters }, modele.modeles);
+        const letterSkeleton = letter => {
+            const c = document.createElement('canvas');
+            c.width = canvas.width; c.height = canvas.height;
+            const lc = c.getContext('2d');
+            lc.font = ctx.font; lc.textAlign = 'left'; lc.textBaseline = 'alphabetic'; lc.fillStyle = '#000';
+            lc.fillText(letter.char, letter.x0, baseline);
+            return AerographicDuctus.skeletonize(lc.getImageData(0, 0, c.width, c.height));
+        };
+        plan = AerographicDuctus.planWord(sk, { xh, baseline, letters, letterSkeleton }, modele.modeles);
         plan.word = word; plan.size = size; plan.left = left; plan.baseline = baseline;
     }
 
