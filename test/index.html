@@ -101,7 +101,7 @@
             padding: 20px;
             margin-bottom: 20px;
             border: 3px solid #667eea;
-            min-height: 540px;
+            min-height: 600px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -132,7 +132,7 @@
             width: 100%;
             max-width: 800px;
             height: auto;
-            aspect-ratio: 8 / 5;
+            aspect-ratio: 10 / 7;
             cursor: crosshair;
             background: transparent;
             touch-action: none;
@@ -399,8 +399,8 @@
             
             <div class="canvas-container">
                 <div id="modelText"></div>
-                <canvas id="drawingCanvas" width="800" height="500"></canvas>
-                <canvas id="referenceCanvas" width="800" height="500"></canvas>
+                <canvas id="drawingCanvas" width="800" height="560"></canvas>
+                <canvas id="referenceCanvas" width="800" height="560"></canvas>
             </div>
 
             <div class="color-legend">
@@ -474,16 +474,16 @@
 
         // ---------- TAILLE ET POSITION DES POLICES ----------
         // Polices romandes : taille de base et décalage vertical (en fraction de la taille),
-        // réglés pour que hampes, jambages et majuscules accentuées tiennent dans 500 px.
+        // réglés pour que hampes, jambages et majuscules accentuées tiennent dans 560 px.
         // Un mot trop long est réduit pour tenir dans la largeur du cadre.
         const ROMAND_FONTS = {
-            NEFRTypo: { size: 315, offset: 0.03 },
-            Andika: { size: 300, offset: 0.06 },
-            Capitales: { size: 300, offset: -0.06 }
+            NEFRTypo: { size: 360, offset: 0.03 },
+            Andika: { size: 345, offset: 0.06 },
+            Capitales: { size: 345, offset: -0.06 }
         };
         const MAX_WORD_WIDTH_PX = 760;
         // Taille du modèle choisie par l'enseignant·e (fraction de la taille maximale).
-        const SIZE_FACTORS = { petite: 0.65, moyenne: 0.82, grande: 1 };
+        const SIZE_FACTORS = { petite: 0.695, moyenne: 0.85, grande: 1 };
         let currentSize = 'grande';
 
         function getRomandFontSizePx() {
