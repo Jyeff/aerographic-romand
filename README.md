@@ -1,4 +1,4 @@
-# ✏️ Aerographic romand
+# Aerographic romand
 
 Version romande (Suisse, canton de Vaud) d'[Aerographic](https://forge.apps.education.fr/professeurherve/aerographic), l'application libre d'Hervé Allesant pour s'entraîner au geste graphique sur tablette.
 
@@ -74,7 +74,7 @@ Un **Navigateur Moderne :** Nécessite un navigateur supportant les API Canvas e
 3.  Cliquez sur **Commencer**.
 4.  Utilisez votre doigt, stylet ou la souris pour tracer par-dessus le modèle gris dans la zone de dessin.
 5.  Cliquez sur **✓ Valider** pour afficher l'appréciation.
-6.  (Optionnel) Cliquez sur **📱 QR Code** pour générer un code d'accès direct à l'exercice en cours pour vos élèves.
+6.  (Optionnel) Cliquez sur **QR code** pour générer un code d'accès direct à l'exercice en cours pour vos élèves.
 
 ---
 

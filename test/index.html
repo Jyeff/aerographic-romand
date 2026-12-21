@@ -322,7 +322,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>✏️  💪 C'est parti pour s'entraîner ! 🏋️‍♂️</h1>
+        <h1>C'est parti pour s'entraîner !</h1>
         
         <div class="input-section">
             <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
@@ -334,7 +334,7 @@
             </select>
             
             <button onclick="startExercise()">Commencer</button>
-            <button id="qrcodeBtn" onclick="toggleQRCode()">📱 QR Code</button>
+            <button id="qrcodeBtn" onclick="toggleQRCode()">QR code</button>
         </div>
 
         <div class="qrcode-section" id="qrcodeSection">
@@ -355,11 +355,11 @@
             </div>
 
             <div class="color-legend">
-                💡 Chaque couleur représente un tracé continu (du début jusqu'au levé de doigt)
+                Chaque couleur représente un tracé continu (du début jusqu'au levé de doigt)
             </div>
 
             <div class="controls">
-                <button id="resetBtn" onclick="clearCanvas()">🗑️ Effacer</button>
+                <button id="resetBtn" onclick="clearCanvas()">Effacer</button>
                 <button id="validateBtn" onclick="validateDrawing()">✓ Valider</button>
             </div>
 
@@ -779,10 +779,10 @@
         function displayEvaluation(evaluation) {
             const scoreDisplay = document.getElementById('scoreDisplay');
             const feedback = [
-                'Essaie encore 👍',
-                'À améliorer… 😉',
-                'Bon tracé ! 😀',
-                'Excellent tracé ! 👏'
+                'Essaie encore',
+                'À améliorer…',
+                'Bon tracé !',
+                'Excellent tracé !'
             ][evaluation.stars];
             const stars = '★'.repeat(evaluation.stars) + '☆'.repeat(3 - evaluation.stars);
             scoreDisplay.innerHTML = `
