@@ -374,6 +374,12 @@
                 <option value="Andika">Minuscules bâton</option>
                 <option value="NEFRTypo" selected>Cursive romande (liée)</option>
             </select>
+
+            <select id="sizeSelect" onchange="changeSize()" aria-label="Taille du modèle">
+                <option value="petite">Petite taille</option>
+                <option value="moyenne">Taille moyenne</option>
+                <option value="grande" selected>Grande taille</option>
+            </select>
             
             <button onclick="startExercise()">Commencer</button>
             <button id="qrcodeBtn" onclick="toggleQRCode()">QR code</button>
@@ -476,17 +482,21 @@
             Capitales: { size: 240, offset: -0.06 }
         };
         const MAX_WORD_WIDTH_PX = 760;
+        // Taille du modèle choisie par l'enseignant·e (fraction de la taille maximale).
+        const SIZE_FACTORS = { petite: 0.6, moyenne: 0.8, grande: 1 };
+        let currentSize = 'grande';
 
         function getRomandFontSizePx() {
             const config = ROMAND_FONTS[currentFont];
-            if (!currentWord) return config.size;
+            const baseSize = Math.round(config.size * SIZE_FACTORS[currentSize]);
+            if (!currentWord) return baseSize;
             const measureCtx = getRomandFontSizePx.ctx ||
                 (getRomandFontSizePx.ctx = document.createElement('canvas').getContext('2d'));
-            measureCtx.font = `${config.size}px ${fontConfig[currentFont].family}`;
+            measureCtx.font = `${baseSize}px ${fontConfig[currentFont].family}`;
             const width = measureCtx.measureText(currentWord).width;
             return width > MAX_WORD_WIDTH_PX
-                ? Math.floor(config.size * MAX_WORD_WIDTH_PX / width)
-                : config.size;
+                ? Math.floor(baseSize * MAX_WORD_WIDTH_PX / width)
+                : baseSize;
         }
 
         function getOptimalFontSizePx() {
@@ -538,13 +548,18 @@
             const urlParams = new URLSearchParams(window.location.search);
             const word = urlParams.get('mot') || urlParams.get('word');
             const font = urlParams.get('police') || urlParams.get('font');
-            return { word, font };
+            const size = urlParams.get('taille');
+            return { word, font, size };
         }
 
         window.onload = function() {
             const params = getParamsFromURL();
             if (params.word) {
                 document.getElementById('wordInput').value = params.word;
+                if (params.size && SIZE_FACTORS[params.size]) {
+                    document.getElementById('sizeSelect').value = params.size;
+                    currentSize = params.size;
+                }
                 if (params.font && fontConfig[params.font]) {
                     document.getElementById('fontSelect').value = params.font;
                     currentFont = params.font;
@@ -554,6 +569,13 @@
                 document.getElementById('wordInput').focus();
             }
         };
+
+        function changeSize() {
+            currentSize = document.getElementById('sizeSelect').value;
+            if (currentWord) {
+                showCurrentWord();
+            }
+        }
 
         function changeFont() {
             currentFont = document.getElementById('fontSelect').value;
@@ -933,7 +955,7 @@
             }
 
             const baseURL = window.location.origin + window.location.pathname;
-            const fullURL = `${baseURL}?mot=${encodeURIComponent(word)}&police=${encodeURIComponent(currentFont)}`;
+            const fullURL = `${baseURL}?mot=${encodeURIComponent(word)}&police=${encodeURIComponent(currentFont)}&taille=${encodeURIComponent(currentSize)}`;
             
             document.getElementById('urlDisplay').textContent = fullURL;
             

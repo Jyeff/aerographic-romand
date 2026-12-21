@@ -15,7 +15,7 @@ Adaptation romande et contact : Jean-François Blondelle, jeanfrancois.blondelle
 
 * **Série de mots** : on peut taper jusqu'à 10 mots séparés par des virgules. L'élève passe au mot suivant seulement après un tracé à 3 étoiles. Le QR code contient toute la série.
 
-Lien direct vers un mot : `?mot=Bonjour&police=NEFRTypo` (cursive romande) ou `?police=Andika` (script).
+Lien direct : `?mot=chat,vélo&police=NEFRTypo&taille=grande` (police : Capitales, Andika ou NEFRTypo ; taille : petite, moyenne ou grande).
 
 ---
 
