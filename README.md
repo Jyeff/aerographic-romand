@@ -1,4 +1,22 @@
-# ✏️ Aerographic
+# ✏️ Aerographic romand
+
+Version romande (Suisse, canton de Vaud) d'[Aerographic](https://forge.apps.education.fr/professeurherve/aerographic), l'application libre d'Hervé Allesant pour s'entraîner au geste graphique sur tablette.
+
+## Ce qui change par rapport à l'original
+
+* **Cursive romande (liée)** par défaut : police *NE FR Typo Libre* des cantons de Neuchâtel et de Fribourg (licence libre, CC0), qui reproduit le modèle d'écriture liée enseigné en Suisse romande.
+* **Script (bâton)** : police *Andika* de SIL International (licence SIL OFL, voir `polices/Andika-OFL.txt`), pensée pour les lecteurs débutants.
+* Les modèles français d'origine (BelleAllure, Marelle) restent disponibles dans la liste.
+* Le modèle invisible qui sert à noter le tracé est aligné sur le texte gris affiché, quelles que soient les proportions de la police.
+* Un mot trop long est réduit pour tenir dans le cadre.
+* Le dossier `test/` contient la version d'essai, publiée à côté de la version des élèves.
+
+Lien direct vers un mot : `?mot=Bonjour&police=NEFRTypo` (cursive romande) ou `?police=Andika` (script).
+
+---
+
+## Texte de l'application d'origine
+
 
 **Aerographic** est une application web minimaliste et éducative conçue en bidouIAnt avec Claude et Deepseek. Elle sert pour l'entraînement au geste graphique et à la calligraphie sur tablettes tactiles. Elle permet aux utilisateurs de tracer un mot de leur choix en suivant un modèle semi-transparent, et évalue instantanément leur performance de tracé.
 

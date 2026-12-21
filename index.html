@@ -3,8 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>AéroGraphic : l'aérobic pour écrire !</title>
+    <title>AéroGraphic romand : l'aérobic pour écrire !</title>
     <style>
+        /* Polices romandes */
+        @font-face {
+            font-family: 'NEFRTypo';
+            src: url('polices/NEFRTypoLibre-Regular.otf') format('opentype');
+            font-display: block;
+        }
+
+        @font-face {
+            font-family: 'Andika';
+            src: url('polices/Andika-Regular.ttf') format('truetype');
+            font-display: block;
+        }
+
         @font-face {
             font-family: 'BelleAllureCE';
             src: url('polices/BelleAllureCE-Fin.otf') format('opentype');
@@ -141,7 +154,7 @@
         }
 
         #modelText {
-            font-family: 'BelleAllureCE', cursive;
+            font-family: 'NEFRTypo', cursive;
             font-size: 120px;
             text-align: center;
             color: rgba(102, 126, 234, 0.4);
@@ -360,6 +373,11 @@
             <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
             
             <select id="fontSelect" onchange="changeFont()">
+                <optgroup label="Modèles romands">
+                <option value="NEFRTypo" selected>Cursive romande (liée)</option>
+                <option value="Andika">Script (bâton)</option>
+                </optgroup>
+                <optgroup label="Autres modèles (France)">
                 <option value="BelleAllureCE">BelleAllure CE</option>
                 <option value="BelleAllureCM">BelleAllure CM</option>
                 <option value="BelleAllureGS">BelleAllure GS</option>
@@ -368,6 +386,7 @@
                 <!-- NOUVELLES POLICES AJOUTÉES -->
                 <option value="MarelleLIGNES">Marelle LIGNES (cursive)</option>
                 <option value="MarelleLIGNESBaton">Marelle LIGNES Bâton</option>
+                </optgroup>
             </select>
             
             <button onclick="startExercise()">Commencer</button>
@@ -405,11 +424,11 @@
     </div>
 
     <footer>
-        <p><strong>Une application libre (GNU GPL) d'Hervé ALLESANT, Polices de Jean Boyault et police Marelle</strong></p>
-        <p>Contact : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
+        <p><strong>Version romande d'<a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">AéroGraphic</a>, application libre (GNU GPL) d'Hervé ALLESANT</strong></p>
+        <p>Cursive romande : police NE FR Typo Libre (cantons de Neuchâtel et de Fribourg, licence libre). Script : police Andika (SIL International, licence OFL). Autres modèles : polices de Jean Boyault et police Marelle.</p>
+        <p>Contact pour l'application d'origine : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
         <p>Le geste graphique sur tablettes, ce que dit la <a href="https://www.sciencedirect.com/science/article/abs/pii/S0360131516301439">recherche.</a></p>
-        <p><a href="https://forge.apps.education.fr" target="_blank">Hébergée sur la forge des communs numériques éducatifs</a></p>
-        <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépot de cette application</a></p>
+        <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépôt de l'application d'origine</a></p>
     </footer>
 
     <script src="evaluation.js"></script>
@@ -421,7 +440,7 @@
         
         let isDrawing = false;
         let currentWord = '';
-        let currentFont = 'BelleAllureCE';
+        let currentFont = 'NEFRTypo';
         let drawnPoints = [];
         let qrcodeVisible = false;
         let currentStrokeIndex = 0;
@@ -435,6 +454,14 @@
 
         // Configuration des polices disponibles
         const fontConfig = {
+            'NEFRTypo': {
+                name: 'Cursive romande',
+                family: 'NEFRTypo, cursive'
+            },
+            'Andika': {
+                name: 'Script (bâton)',
+                family: 'Andika, sans-serif'
+            },
             'BelleAllureCE': {
                 name: 'BelleAllure CE',
                 family: 'BelleAllureCE, cursive'
@@ -467,8 +494,32 @@
 
         // ---------- FONCTIONS POUR POLICES MARELLE (correction descendantes) ----------
         // Retourne la taille de police optimale (px) - réduite pour les Marelle
+        // Polices romandes : taille de base et décalage vertical (en fraction de la taille),
+        // réglés pour que hampes, jambages et majuscules accentuées tiennent dans 300 px.
+        // Un mot trop long est réduit pour tenir dans la largeur du cadre.
+        const ROMAND_FONTS = {
+            NEFRTypo: { size: 150, offset: 0.093 },
+            Andika: { size: 140, offset: 0.122 }
+        };
+        const MAX_WORD_WIDTH_PX = 760;
+
+        function getRomandFontSizePx() {
+            const config = ROMAND_FONTS[currentFont];
+            if (!currentWord) return config.size;
+            const measureCtx = getRomandFontSizePx.ctx ||
+                (getRomandFontSizePx.ctx = document.createElement('canvas').getContext('2d'));
+            measureCtx.font = `${config.size}px ${fontConfig[currentFont].family}`;
+            const width = measureCtx.measureText(currentWord).width;
+            return width > MAX_WORD_WIDTH_PX
+                ? Math.floor(config.size * MAX_WORD_WIDTH_PX / width)
+                : config.size;
+        }
+
         function getOptimalFontSizePx() {
             const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
+            if (currentFont in ROMAND_FONTS) {
+                return getRomandFontSizePx();
+            }
             if (marelleFonts.includes(currentFont)) {
                 // Taille réduite pour que les descendantes (j, f, etc.) tiennent dans la hauteur de 300px
                 return 72;
@@ -481,6 +532,9 @@
         // Retourne un décalage vertical (en pixels) pour les polices Marelle.
         // Valeur négative = remonte le texte, laissant plus d'espace en bas pour les boucles descendantes.
         function getVerticalOffset() {
+            if (currentFont in ROMAND_FONTS) {
+                return Math.round(ROMAND_FONTS[currentFont].offset * getRomandFontSizePx());
+            }
             const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
             if (marelleFonts.includes(currentFont)) {
                 // Décaler vers le haut de 18 pixels pour bien dégager le bas
@@ -551,7 +605,7 @@
             
             if (currentWord) {
                 clearCanvas();
-                generateReferenceImage();
+                waitForFont().then(() => { updateModelTextFontSize(); generateReferenceImage(); });
             }
         }
 
@@ -575,7 +629,44 @@
             referenceLetterGeometries = [];
             
             // Générer l'image de référence avec la taille et le décalage adaptés
-            setTimeout(() => generateReferenceImage(), 100);
+            waitForFont().then(() => { updateModelTextFontSize(); generateReferenceImage(); });
+        }
+
+        // Attendre que la police soit chargée : sinon le modèle de référence
+        // serait dessiné avec une police de remplacement.
+        function waitForFont() {
+            const family = fontConfig[currentFont].family.split(',')[0].trim();
+            const load = document.fonts && document.fonts.load
+                ? document.fonts.load(`${getOptimalFontSizePx()}px "${family}"`, currentWord || 'a')
+                : Promise.resolve();
+            return Promise.race([
+                load.catch(() => {}),
+                new Promise(resolve => setTimeout(resolve, 3000))
+            ]).then(() => new Promise(resolve => setTimeout(resolve, 50)));
+        }
+
+        let referenceCenterX = 400;
+
+        // Position (en pixels du canevas) de la ligne de base et du centre du texte gris affiché.
+        function measureModelTextAnchor() {
+            const modelDiv = document.getElementById('modelText');
+            const canvasRect = canvas.getBoundingClientRect();
+            const textNode = modelDiv.firstChild;
+            if (!textNode || canvasRect.width === 0 || canvasRect.height === 0) return null;
+            const probe = document.createElement('span');
+            probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;';
+            modelDiv.appendChild(probe);
+            const baselineScreenY = probe.getBoundingClientRect().bottom;
+            probe.remove();
+            const range = document.createRange();
+            range.selectNodeContents(textNode);
+            const textRect = range.getBoundingClientRect();
+            const scaleX = canvas.width / canvasRect.width;
+            const scaleY = canvas.height / canvasRect.height;
+            return {
+                baselineY: (baselineScreenY - canvasRect.top) * scaleY,
+                centerX: ((textRect.left + textRect.right) / 2 - canvasRect.left) * scaleX
+            };
         }
 
         function generateReferenceImage() {
@@ -595,8 +686,17 @@
             refCtx.canvas.style.fontFeatureSettings = '"liga" 1, "clig" 1, "dlig" 1';
             
             // Dessiner le texte modèle avec le décalage vertical (pour que modèle et dessin coïncident)
-            const yPos = refCanvas.height / 2 + verticalOffset;
-            refCtx.fillText(currentWord, refCanvas.width / 2, yPos);
+            let yPos = refCanvas.height / 2 + verticalOffset;
+            referenceCenterX = refCanvas.width / 2;
+            // Polices romandes : on place le modèle exactement là où le texte gris est affiché,
+            // car leurs proportions décalent sinon le modèle par rapport au texte visible.
+            const anchor = currentFont in ROMAND_FONTS ? measureModelTextAnchor() : null;
+            if (anchor) {
+                refCtx.textBaseline = 'alphabetic';
+                yPos = anchor.baselineY;
+                referenceCenterX = anchor.centerX;
+            }
+            refCtx.fillText(currentWord, referenceCenterX, yPos);
             
             referenceLetterGeometries = extractLetterGeometries();
         }
@@ -605,9 +705,9 @@
             const characters = Array.from(currentWord);
             const wordMetrics = refCtx.measureText(currentWord);
             const wordWidth = wordMetrics.width;
-            const wordLeft = refCanvas.width / 2 - wordWidth / 2;
-            const wordInkLeft = refCanvas.width / 2 - wordMetrics.actualBoundingBoxLeft;
-            const wordInkRight = refCanvas.width / 2 + wordMetrics.actualBoundingBoxRight;
+            const wordLeft = referenceCenterX - wordWidth / 2;
+            const wordInkLeft = referenceCenterX - wordMetrics.actualBoundingBoxLeft;
+            const wordInkRight = referenceCenterX + wordMetrics.actualBoundingBoxRight;
             const standardCapitalMetrics = refCtx.measureText('H');
             const standardLetterHeight =
                 standardCapitalMetrics.actualBoundingBoxAscent + standardCapitalMetrics.actualBoundingBoxDescent ||
