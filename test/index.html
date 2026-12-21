@@ -328,8 +328,9 @@
             <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
             
             <select id="fontSelect" onchange="changeFont()">
+                <option value="Capitales">Majuscules bâton</option>
+                <option value="Andika">Minuscules bâton</option>
                 <option value="NEFRTypo" selected>Cursive romande (liée)</option>
-                <option value="Andika">Script (bâton)</option>
             </select>
             
             <button onclick="startExercise()">Commencer</button>
@@ -403,8 +404,13 @@
                 family: 'NEFRTypo, cursive'
             },
             'Andika': {
-                name: 'Script (bâton)',
+                name: 'Minuscules bâton',
                 family: 'Andika, sans-serif'
+            },
+            'Capitales': {
+                name: 'Majuscules bâton',
+                family: 'Andika, sans-serif',
+                uppercase: true
             }
         };
 
@@ -414,7 +420,8 @@
         // Un mot trop long est réduit pour tenir dans la largeur du cadre.
         const ROMAND_FONTS = {
             NEFRTypo: { size: 150, offset: 0.093 },
-            Andika: { size: 140, offset: 0.122 }
+            Andika: { size: 140, offset: 0.122 },
+            Capitales: { size: 140, offset: 0.122 }
         };
         const MAX_WORD_WIDTH_PX = 760;
 
@@ -504,14 +511,16 @@
             updateModelTextFontSize();
             
             if (currentWord) {
-                clearCanvas();
-                waitForFont().then(() => { updateModelTextFontSize(); generateReferenceImage(); });
+                startExercise();
             }
         }
 
         function startExercise() {
             const input = document.getElementById('wordInput');
             currentWord = input.value.trim();
+            if (fontConfig[currentFont].uppercase) {
+                currentWord = currentWord.toLocaleUpperCase('fr-CH');
+            }
             
             if (!currentWord) {
                 alert('Veuillez entrer un mot !');
