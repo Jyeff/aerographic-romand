@@ -290,15 +290,34 @@
         }
 
         footer {
-            background: white;
-            border-radius: 20px;
-            padding: 20px 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
             max-width: 900px;
             width: 100%;
             text-align: center;
             color: #666;
             margin-top: auto;
+        }
+
+        /* Informations et crédits : repliés par défaut pour laisser la place au travail de l'élève */
+        footer summary {
+            display: inline-block;
+            cursor: pointer;
+            color: rgba(255,255,255,0.85);
+            font-size: 0.9em;
+            text-decoration: underline;
+            list-style: none;
+            padding: 6px 10px;
+        }
+
+        footer summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .footer-content {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 6px;
         }
 
         footer p {
@@ -392,12 +411,17 @@
     </div>
 
     <footer>
-        <p><strong>Version romande d'<a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">AéroGraphic</a>, application libre (GNU GPL) d'Hervé ALLESANT</strong></p>
-        <p>Cursive romande : police NE FR Typo Libre (cantons de Neuchâtel et de Fribourg, licence libre). Majuscules et minuscules bâton : police Andika (SIL International, licence OFL).</p>
-        <p>Adaptation romande et contact : <a href="mailto:jeanfrancois.blondelle@edu-vd.ch">jeanfrancois.blondelle@edu-vd.ch</a></p>
-        <p>Contact pour l'application d'origine : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
-        <p>Le geste graphique sur tablettes, ce que dit la <a href="https://www.sciencedirect.com/science/article/abs/pii/S0360131516301439">recherche.</a></p>
-        <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépôt de l'application d'origine</a></p>
+        <details>
+            <summary>Informations et crédits</summary>
+            <div class="footer-content">
+                <p><strong>Version romande d'<a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">AéroGraphic</a>, application libre (GNU GPL) d'Hervé ALLESANT</strong></p>
+                <p>Cursive romande : police NE FR Typo Libre (cantons de Neuchâtel et de Fribourg, licence libre). Majuscules et minuscules bâton : police Andika (SIL International, licence OFL).</p>
+                <p>Adaptation romande et contact : <a href="mailto:jeanfrancois.blondelle@edu-vd.ch">jeanfrancois.blondelle@edu-vd.ch</a></p>
+                <p>Contact pour l'application d'origine : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
+                <p>Le geste graphique sur tablettes, ce que dit la <a href="https://www.sciencedirect.com/science/article/abs/pii/S0360131516301439">recherche.</a></p>
+                <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépôt de l'application d'origine</a></p>
+            </div>
+        </details>
     </footer>
 
     <script src="evaluation.js"></script>
