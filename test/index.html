@@ -175,6 +175,29 @@
             margin-top: 12px;
         }
 
+        .series-progress {
+            display: none;
+            font-weight: bold;
+            color: #667eea;
+            margin-right: 8px;
+        }
+
+        .series-progress.show {
+            display: inline;
+        }
+
+        .series-message {
+            margin-top: 10px;
+            font-size: 1.05em;
+        }
+
+        .series-button {
+            margin-top: 15px;
+            background: white;
+            color: #176b5b;
+            font-weight: bold;
+        }
+
         .score-display.show {
             display: block;
             animation: slideIn 0.5s ease;
@@ -325,7 +348,7 @@
         <h1>C'est parti pour s'entraîner !</h1>
         
         <div class="input-section">
-            <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
+            <input type="text" id="wordInput" placeholder="Un mot, ou plusieurs mots séparés par des virgules" maxlength="250">
             
             <select id="fontSelect" onchange="changeFont()">
                 <option value="Capitales">Majuscules bâton</option>
@@ -338,13 +361,14 @@
         </div>
 
         <div class="qrcode-section" id="qrcodeSection">
-            <h3>Scannez ce QR Code pour accéder directement au mot :</h3>
+            <h3>Scannez ce QR code pour accéder directement au mot ou à la série de mots :</h3>
             <canvas id="qrcodeImage"></canvas>
             <div class="url-display" id="urlDisplay"></div>
         </div>
 
         <div id="exerciseArea" style="display: none;">
             <div class="instruction">
+                <span id="seriesProgress" class="series-progress"></span>
                 Tracez les lettres en suivant le modèle gris :
             </div>
             
@@ -385,6 +409,10 @@
         
         let isDrawing = false;
         let currentWord = '';
+        let wordList = [];
+        let wordIndex = 0;
+        const MAX_WORDS = 10;
+        const MAX_WORD_LENGTH = 20;
         let currentFont = 'NEFRTypo';
         let drawnPoints = [];
         let qrcodeVisible = false;
@@ -511,21 +539,39 @@
             updateModelTextFontSize();
             
             if (currentWord) {
-                startExercise();
+                showCurrentWord();
             }
+        }
+
+        // Un ou plusieurs mots, séparés par des virgules (ou des points-virgules).
+        function parseWordList(text) {
+            return text.split(/[,;\n]/)
+                .map(word => word.trim().slice(0, MAX_WORD_LENGTH))
+                .filter(word => word.length > 0)
+                .slice(0, MAX_WORDS);
         }
 
         function startExercise() {
             const input = document.getElementById('wordInput');
-            currentWord = input.value.trim();
-            if (fontConfig[currentFont].uppercase) {
-                currentWord = currentWord.toLocaleUpperCase('fr-CH');
-            }
-            
-            if (!currentWord) {
+            wordList = parseWordList(input.value);
+            wordIndex = 0;
+
+            if (!wordList.length) {
                 alert('Veuillez entrer un mot !');
                 return;
             }
+            showCurrentWord();
+        }
+
+        function showCurrentWord() {
+            currentWord = wordList[wordIndex];
+            if (fontConfig[currentFont].uppercase) {
+                currentWord = currentWord.toLocaleUpperCase('fr-CH');
+            }
+
+            const progress = document.getElementById('seriesProgress');
+            progress.textContent = `Mot ${wordIndex + 1} sur ${wordList.length}.`;
+            progress.classList.toggle('show', wordList.length > 1);
 
             const modelTextDiv = document.getElementById('modelText');
             modelTextDiv.textContent = currentWord;
@@ -539,6 +585,15 @@
             
             // Générer l'image de référence avec la taille et le décalage adaptés
             waitForFont().then(() => { updateModelTextFontSize(); generateReferenceImage(); });
+        }
+
+        function nextWord() {
+            if (wordIndex < wordList.length - 1) {
+                wordIndex++;
+            } else {
+                wordIndex = 0;
+            }
+            showCurrentWord();
         }
 
         // Attendre que la police soit chargée : sinon le modèle de référence
@@ -790,6 +845,21 @@
                 <div class="result-title">${feedback}</div>
             `;
 
+            // Série de mots : on ne passe au mot suivant qu'après un tracé parfait (3 étoiles).
+            if (wordList.length > 1) {
+                const isLast = wordIndex === wordList.length - 1;
+                let seriesHtml;
+                if (evaluation.stars === 3) {
+                    seriesHtml = isLast
+                        ? `<div class="series-message">Bravo, tu as réussi tous les mots !</div>
+                           <button class="series-button" onclick="nextWord()">Recommencer la série</button>`
+                        : `<button class="series-button" onclick="nextWord()">Mot suivant</button>`;
+                } else {
+                    seriesHtml = `<div class="series-message">Efface et recommence : il faut 3 étoiles pour passer au mot suivant.</div>`;
+                }
+                scoreDisplay.insertAdjacentHTML('beforeend', seriesHtml);
+            }
+
             /* Diagnostic développeur temporairement désactivé.
                Retirer ce commentaire pour réactiver ?debugEvaluation=1.
             const debugMode = new URLSearchParams(window.location.search).get('debugEvaluation') === '1';
@@ -831,7 +901,7 @@
 
         function generateQRCode() {
             const input = document.getElementById('wordInput');
-            const word = input.value.trim();
+            const word = parseWordList(input.value).join(',');
             
             if (!word) {
                 alert('Veuillez entrer un mot d\'abord !');

@@ -13,6 +13,8 @@ Adaptation romande et contact : Jean-François Blondelle, jeanfrancois.blondelle
 * Un mot trop long est réduit pour tenir dans le cadre.
 * Le dossier `test/` contient la version d'essai, publiée à côté de la version des élèves.
 
+* **Série de mots** : on peut taper jusqu'à 10 mots séparés par des virgules. L'élève passe au mot suivant seulement après un tracé à 3 étoiles. Le QR code contient toute la série.
+
 Lien direct vers un mot : `?mot=Bonjour&police=NEFRTypo` (cursive romande) ou `?police=Andika` (script).
 
 ---
