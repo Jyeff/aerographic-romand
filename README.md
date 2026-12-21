@@ -6,7 +6,7 @@ Version romande (Suisse, canton de Vaud) d'[Aerographic](https://forge.apps.educ
 
 * **Cursive romande (liée)** par défaut : police *NE FR Typo Libre* des cantons de Neuchâtel et de Fribourg (licence libre, CC0), qui reproduit le modèle d'écriture liée enseigné en Suisse romande.
 * **Script (bâton)** : police *Andika* de SIL International (licence SIL OFL, voir `polices/Andika-OFL.txt`), pensée pour les lecteurs débutants.
-* Les modèles français d'origine (BelleAllure, Marelle) restent disponibles dans la liste.
+* Les polices françaises d'origine (BelleAllure, Marelle) ont été retirées : seuls les deux modèles romands sont proposés.
 * Le modèle invisible qui sert à noter le tracé est aligné sur le texte gris affiché, quelles que soient les proportions de la police.
 * Un mot trop long est réduit pour tenir dans le cadre.
 * Le dossier `test/` contient la version d'essai, publiée à côté de la version des élèves.

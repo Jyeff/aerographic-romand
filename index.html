@@ -18,51 +18,6 @@
             font-display: block;
         }
 
-        @font-face {
-            font-family: 'BelleAllureCE';
-            src: url('polices/BelleAllureCE-Fin.otf') format('opentype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        @font-face {
-            font-family: 'BelleAllureCM';
-            src: url('polices/BelleAllureCM-Fin.otf') format('opentype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        @font-face {
-            font-family: 'BelleAllureGS';
-            src: url('polices/BelleAllureGS-Fin.otf') format('opentype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        /* Polices Marelle existantes */
-        @font-face {
-            font-family: 'Marelle';
-            src: url('polices/Marelle-Regular.ttf') format('truetype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        @font-face {
-            font-family: 'MarelleBaton';
-            src: url('polices/MarelleBaton-Regular.ttf') format('truetype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        /* NOUVELLES POLICES : Marelle LIGNE (cursive avec lignes) */
-        @font-face {
-            font-family: 'MarelleLIGNES';
-            src: url('polices/MarelleLIGNES-Regular.otf') format('opentype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
-        /* NOUVELLES POLICES : Marelle LIGNE Bâton (scripte bâton avec lignes) */
-        @font-face {
-            font-family: 'MarelleLIGNESBaton';
-            src: url('polices/MarelleLIGNESBaton-Regular.otf') format('opentype');
-            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
-        }
-
         * {
             margin: 0;
             padding: 0;
@@ -373,20 +328,8 @@
             <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
             
             <select id="fontSelect" onchange="changeFont()">
-                <optgroup label="Modèles romands">
                 <option value="NEFRTypo" selected>Cursive romande (liée)</option>
                 <option value="Andika">Script (bâton)</option>
-                </optgroup>
-                <optgroup label="Autres modèles (France)">
-                <option value="BelleAllureCE">BelleAllure CE</option>
-                <option value="BelleAllureCM">BelleAllure CM</option>
-                <option value="BelleAllureGS">BelleAllure GS</option>
-                <option value="Marelle">Marelle</option>
-                <option value="MarelleBaton">Marelle Bâton</option>
-                <!-- NOUVELLES POLICES AJOUTÉES -->
-                <option value="MarelleLIGNES">Marelle LIGNES (cursive)</option>
-                <option value="MarelleLIGNESBaton">Marelle LIGNES Bâton</option>
-                </optgroup>
             </select>
             
             <button onclick="startExercise()">Commencer</button>
@@ -425,7 +368,7 @@
 
     <footer>
         <p><strong>Version romande d'<a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">AéroGraphic</a>, application libre (GNU GPL) d'Hervé ALLESANT</strong></p>
-        <p>Cursive romande : police NE FR Typo Libre (cantons de Neuchâtel et de Fribourg, licence libre). Script : police Andika (SIL International, licence OFL). Autres modèles : polices de Jean Boyault et police Marelle.</p>
+        <p>Cursive romande : police NE FR Typo Libre (cantons de Neuchâtel et de Fribourg, licence libre). Script : police Andika (SIL International, licence OFL).</p>
         <p>Contact pour l'application d'origine : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
         <p>Le geste graphique sur tablettes, ce que dit la <a href="https://www.sciencedirect.com/science/article/abs/pii/S0360131516301439">recherche.</a></p>
         <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépôt de l'application d'origine</a></p>
@@ -461,39 +404,10 @@
             'Andika': {
                 name: 'Script (bâton)',
                 family: 'Andika, sans-serif'
-            },
-            'BelleAllureCE': {
-                name: 'BelleAllure CE',
-                family: 'BelleAllureCE, cursive'
-            },
-            'BelleAllureCM': {
-                name: 'BelleAllure CM',
-                family: 'BelleAllureCM, cursive'
-            },
-            'BelleAllureGS': {
-                name: 'BelleAllure GS',
-                family: 'BelleAllureGS, cursive'
-            },
-            'Marelle': {
-                name: 'Marelle',
-                family: 'Marelle, cursive'
-            },
-            'MarelleBaton': {
-                name: 'Marelle Bâton',
-                family: 'MarelleBaton, sans-serif'
-            },
-            'MarelleLIGNES': {
-                name: 'Marelle LIGNES',
-                family: 'MarelleLIGNES, cursive'
-            },
-            'MarelleLIGNESBaton': {
-                name: 'Marelle LIGNES Bâton',
-                family: 'MarelleLIGNESBaton, sans-serif'
             }
         };
 
-        // ---------- FONCTIONS POUR POLICES MARELLE (correction descendantes) ----------
-        // Retourne la taille de police optimale (px) - réduite pour les Marelle
+        // ---------- TAILLE ET POSITION DES POLICES ----------
         // Polices romandes : taille de base et décalage vertical (en fraction de la taille),
         // réglés pour que hampes, jambages et majuscules accentuées tiennent dans 300 px.
         // Un mot trop long est réduit pour tenir dans la largeur du cadre.
@@ -516,29 +430,14 @@
         }
 
         function getOptimalFontSizePx() {
-            const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
-            if (currentFont in ROMAND_FONTS) {
-                return getRomandFontSizePx();
-            }
-            if (marelleFonts.includes(currentFont)) {
-                // Taille réduite pour que les descendantes (j, f, etc.) tiennent dans la hauteur de 300px
-                return 72;
-            } else {
-                // Polices BelleAllure : taille confortable
-                return 120;
-            }
+            return getRomandFontSizePx();
         }
         
-        // Retourne un décalage vertical (en pixels) pour les polices Marelle.
-        // Valeur négative = remonte le texte, laissant plus d'espace en bas pour les boucles descendantes.
+        // Retourne un décalage vertical (en pixels) pour centrer le mot dans le cadre.
+        // Valeur positive = descend le texte.
         function getVerticalOffset() {
             if (currentFont in ROMAND_FONTS) {
                 return Math.round(ROMAND_FONTS[currentFont].offset * getRomandFontSizePx());
-            }
-            const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
-            if (marelleFonts.includes(currentFont)) {
-                // Décaler vers le haut de 18 pixels pour bien dégager le bas
-                return -18;
             }
             return 0;
         }
