@@ -926,20 +926,18 @@
             document.querySelector('.color-legend').style.display = '';
             guideMessage('');
             if (currentMode !== 'guide') return;
-            if (currentFont !== 'NEFRTypo') {
-                guideMessage('Le tracé guidé n\'existe pour l\'instant qu\'en cursive romande.', true);
-                return;
-            }
+            const templates = currentFont === 'NEFRTypo' ? AerographicDuctus.CURSIVE : AerographicDuctus.BATON;
             const xh = refCtx.measureText('x').actualBoundingBoxAscent;
             const wordLeft = referenceCenterX - refCtx.measureText(currentWord).width / 2;
             const letters = [];
             let prefix = '';
             for (const char of Array.from(currentWord)) {
-                letters.push({ char, x0: wordLeft + refCtx.measureText(prefix).width });
+                const x0 = wordLeft + refCtx.measureText(prefix).width;
                 prefix += char;
+                letters.push({ char, x0, x1: wordLeft + refCtx.measureText(prefix).width });
             }
             const sk = AerographicDuctus.skeletonize(refCtx.getImageData(0, 0, refCanvas.width, refCanvas.height));
-            const plan = AerographicDuctus.planWord(sk, { xh, baseline: baselineY, letters });
+            const plan = AerographicDuctus.planWord(sk, { xh, baseline: baselineY, letters }, templates);
             if (plan.missing.length) {
                 const list = [...new Set(plan.missing)].join(', ');
                 guideMessage(`Le tracé guidé n'est pas encore prêt pour : ${list}. Tracé libre pour ce mot.`, true);
@@ -1003,22 +1001,27 @@
             // Un geste rapide saute des pixels entre deux événements : on le découpe en petits pas.
             const last = guide.gesture[guide.gesture.length - 1];
             const steps = Math.max(1, Math.ceil(Math.hypot(target.x - last.x, target.y - last.y) / (guide.tolerance * 0.4)));
+            const stepLength = Math.hypot(target.x - last.x, target.y - last.y) / steps;
             for (let k = 1; k <= steps && guide.gesture; k++) {
-                guideStep({ x: last.x + (target.x - last.x) * k / steps, y: last.y + (target.y - last.y) * k / steps });
+                guideStep({ x: last.x + (target.x - last.x) * k / steps, y: last.y + (target.y - last.y) * k / steps }, stepLength);
             }
             renderGuide();
         }
 
-        function guideStep(p) {
+        function guideStep(p, stepLength) {
             guide.gesture.push(p);
             const path = currentPath();
             // On avance le long du chemin tant que cela rapproche du doigt (pas de saut d'une
             // partie du tracé à une autre, même proche, comme dans la boucle du l) :
             // on n'avance donc que dans le sens du geste.
             const dist = i => Math.hypot(path[i].x - p.x, path[i].y - p.y);
-            const limit = Math.min(path.length - 1, guide.progress + guide.lookAhead);
+            // Le chemin validé n'avance pas plus vite que le doigt : pas de saut d'un aller à un
+            // retour sur le même trait (jambage du m) ni d'un côté à l'autre d'une boucle.
+            const maxAdvance = Math.ceil(stepLength * 1.6 + 6);
+            const limit = Math.min(path.length - 1, guide.progress + maxAdvance);
+            const slack = guide.tolerance * 0.6;
             let best = guide.progress, bestDistance = dist(best);
-            for (let k = guide.progress; k < limit && dist(k + 1) <= bestDistance + 3; k++) {
+            for (let k = guide.progress; k < limit && dist(k + 1) <= bestDistance + slack; k++) {
                 if (dist(k + 1) < bestDistance) { bestDistance = dist(k + 1); best = k + 1; }
             }
             let nearest = bestDistance;

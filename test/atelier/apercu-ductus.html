@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aperçu des tracés : cursive romande</title>
+<title>Aperçu des tracés</title>
 <style>
+    @font-face {
+        font-family: 'Andika';
+        src: url('../polices/Andika-Regular.ttf') format('truetype');
+        font-display: block;
+    }
     @font-face {
         font-family: 'NEFRTypo';
         src: url('../polices/NEFRTypoLibre-Regular.otf') format('opentype');
@@ -25,7 +30,7 @@
     button { padding: 12px 18px; font-size: 1em; border: none; border-radius: 10px; background: #667eea; color: white; cursor: pointer; }
     button.discret { background: #eef0fb; color: #4a56b8; }
     .lettres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .lettres button { font-family: 'NEFRTypo', cursive; font-size: 1.8em; padding: 4px 16px; background: #eef0fb; color: #4a56b8; }
+    .lettres button { font-family: var(--police, 'NEFRTypo'), cursive; font-size: 1.8em; padding: 4px 16px; background: #eef0fb; color: #4a56b8; }
     canvas { width: 100%; height: auto; border: 3px solid #667eea; border-radius: 15px; display: block; touch-action: none; }
     .legende { margin-top: 10px; font-size: 0.95em; color: #555; }
     .legende span { display: inline-block; margin-right: 16px; }
@@ -34,11 +39,16 @@
 </head>
 <body>
 <div class="page">
-    <h1>Aperçu des tracés : cursive romande</h1>
+    <h1>Aperçu des tracés</h1>
     <p class="aide">Page de travail pour vérifier le sens et l'ordre des tracés avant de les imposer aux élèves.
-        Les lettres déjà décrites sont : a, c, d, e, i, l, m, n, o, u (et leurs accents).</p>
+        Cursive romande : a, c, d, e, i, l, m, n, o, u pour l'instant. Bâton : tout l'alphabet, minuscules et majuscules.</p>
 
     <div class="barre">
+        <select id="modele" onchange="changerModele()" aria-label="Modèle d'écriture" style="padding:12px;font-size:1em;border:2px solid #667eea;border-radius:10px;">
+            <option value="cursive">Cursive romande (liée)</option>
+            <option value="minuscules">Minuscules bâton</option>
+            <option value="majuscules">Majuscules bâton</option>
+        </select>
         <input id="mot" value="lune" aria-label="Mot à animer">
         <button onclick="animer()">Animer</button>
         <button class="discret" onclick="toutAfficher()">Tout afficher</button>
@@ -55,31 +65,42 @@
 
 <script src="../ductus.js"></script>
 <script>
-    const LETTRES = ['a', 'c', 'd', 'e', 'i', 'l', 'm', 'n', 'o', 'u'];
-    const MOTS = ['lune', 'maman', 'dodo', 'ici', 'moule', 'école', 'aile', 'commune'];
+    const MODELES = {
+        cursive: { police: 'NEFRTypo', modeles: AerographicDuctus.CURSIVE, lettres: 'a c d e i l m n o u', mots: ['lune', 'maman', 'dodo', 'ici', 'moule', 'école', 'aile', 'commune'] },
+        minuscules: { police: 'Andika', modeles: AerographicDuctus.BATON, lettres: 'a b c d e f g h i j k l m n o p q r s t u v w x y z', mots: ['chat', 'jour', 'bébé', 'fusée', 'kiwi', 'gypaète'] },
+        majuscules: { police: 'Andika', modeles: AerographicDuctus.BATON, lettres: 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z', mots: ['MAMAN', 'ÉTÉ', 'QUIZ', 'XAVIER', 'BRAVO'] }
+    };
+    let modele = MODELES.cursive;
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     let plan = null, animation = null;
 
-    for (const l of LETTRES) {
-        const b = document.createElement('button');
-        b.textContent = l;
-        b.onclick = () => { document.getElementById('mot').value = l; animer(); };
-        document.getElementById('lettres').appendChild(b);
+    function boutons(id, liste) {
+        const zone = document.getElementById(id);
+        zone.innerHTML = '';
+        zone.style.setProperty('--police', modele.police);
+        for (const texte of liste) {
+            const b = document.createElement('button');
+            b.textContent = texte;
+            b.onclick = () => { document.getElementById('mot').value = texte; animer(); };
+            zone.appendChild(b);
+        }
     }
-    for (const m of MOTS) {
-        const b = document.createElement('button');
-        b.textContent = m;
-        b.onclick = () => { document.getElementById('mot').value = m; animer(); };
-        document.getElementById('mots').appendChild(b);
+
+    function changerModele() {
+        modele = MODELES[document.getElementById('modele').value];
+        boutons('lettres', modele.lettres.split(' '));
+        boutons('mots', modele.mots);
+        document.getElementById('mot').value = modele.mots[0];
+        animer();
     }
 
     async function preparer(word) {
-        await document.fonts.load('100px NEFRTypo', word);
-        ctx.font = '100px NEFRTypo';
+        await document.fonts.load(`100px ${modele.police}`, word);
+        ctx.font = `100px ${modele.police}`;
         const width = ctx.measureText(word).width;
         const size = Math.min(300, Math.floor(300 * (canvas.width - 120) / Math.max(1, width * 3)));
-        ctx.font = `${size}px NEFRTypo`;
+        ctx.font = `${size}px ${modele.police}`;
         ctx.textBaseline = 'alphabetic';
         const xh = ctx.measureText('x').actualBoundingBoxAscent;
         const wordWidth = ctx.measureText(word).width;
@@ -92,10 +113,11 @@
         const letters = [];
         let prefix = '';
         for (const ch of Array.from(word)) {
-            letters.push({ char: ch, x0: left + ctx.measureText(prefix).width });
+            const x0 = left + ctx.measureText(prefix).width;
             prefix += ch;
+            letters.push({ char: ch, x0, x1: left + ctx.measureText(prefix).width });
         }
-        plan = AerographicDuctus.planWord(sk, { xh, baseline, letters });
+        plan = AerographicDuctus.planWord(sk, { xh, baseline, letters }, modele.modeles);
         plan.word = word; plan.size = size; plan.left = left; plan.baseline = baseline;
     }
 
@@ -103,7 +125,7 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         // lignes d'écriture
         ctx.strokeStyle = '#e3e6f5'; ctx.lineWidth = 2;
-        ctx.font = `${plan.size}px NEFRTypo`;
+        ctx.font = `${plan.size}px ${modele.police}`;
         const xh = ctx.measureText('x').actualBoundingBoxAscent;
         for (const k of [-1, 0, 1, 2]) {
             ctx.beginPath(); ctx.moveTo(0, plan.baseline - k * xh); ctx.lineTo(canvas.width, plan.baseline - k * xh); ctx.stroke();
@@ -162,7 +184,7 @@
         plan.strokes.forEach((s, i) => dessinerTrait(s.points, s.points.length, i + 1));
     }
 
-    animer();
+    changerModele();
 </script>
 </body>
 </html>

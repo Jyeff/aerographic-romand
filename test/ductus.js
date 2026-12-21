@@ -185,30 +185,98 @@
         n: [[[0.0, 0.5], [0.16, 0.9], [0.16, 0.05], [0.16, 0.75], [0.5, 1.0], [0.76, 0.6], [0.77, 0.1], [0.9, 0.02], [1.19, 0.55]]]
     };
 
-    // Retire les petits allers-retours parasites (quand un point de passage tombe un peu
-    // au-delà d'un virage) : le chemin revient sur un pixel déjà vu peu avant.
-    function removeSmallBacktracks(path, maxLength) {
-        const out = [];
-        const seen = new Map();
-        for (const p of path) {
-            const key = p.x + ',' + p.y;
-            const at = seen.get(key);
-            if (at !== undefined && out.length - at <= maxLength) {
-                for (let k = at + 1; k < out.length; k++) seen.delete(out[k].x + ',' + out[k].y);
-                out.length = at + 1;
-                continue;
-            }
-            seen.set(key, out.length);
-            out.push(p);
-        }
-        return out;
-    }
+    // ---------- Modèles bâton (police Andika) ----------
+    // Règle validée : les ronds d'abord, dans le sens inverse des aiguilles d'une montre en partant
+    // du haut à droite ; les traits droits de haut en bas, les traits horizontaux de gauche à droite.
+    // Majuscules : traits descendants depuis le haut (A, M, N, V, W partent de la pointe du haut).
+    // Coordonnées dans le cadre de la lettre : x de 0 (gauche) à 1 (droite), y de 0 (bas) à 1 (haut).
+    const BATON_MINUSCULES = {
+        a: [[[0.72, 0.86], [0.4, 1.0], [0.03, 0.5], [0.4, 0.0], [0.76, 0.3]], [[0.82, 1.0], [0.84, 0.1], [1.0, 0.0]]],
+        b: [[[0.06, 1.0], [0.06, 0.02]], [[0.08, 0.48], [0.5, 0.6], [0.97, 0.3], [0.5, 0.0], [0.1, 0.03]]],
+        c: [[[0.95, 0.86], [0.55, 1.0], [0.03, 0.5], [0.55, 0.0], [0.97, 0.12]]],
+        d: [[[0.74, 0.52], [0.4, 0.6], [0.03, 0.3], [0.4, 0.0], [0.78, 0.18]], [[0.86, 1.0], [0.87, 0.06], [1.0, 0.0]]],
+        e: [[[0.03, 0.47], [0.96, 0.5], [0.6, 1.0], [0.04, 0.55], [0.5, 0.0], [0.97, 0.1]]],
+        f: [[[0.98, 0.95], [0.6, 1.0], [0.3, 0.8], [0.3, 0.0]], [[0.0, 0.58], [0.9, 0.58]]],
+        g: [[[0.74, 0.95], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48]], [[0.84, 1.0], [0.84, 0.25], [0.5, 0.0], [0.08, 0.05]]],
+        h: [[[0.06, 1.0], [0.06, 0.0], [0.07, 0.5], [0.5, 0.6], [0.94, 0.42], [0.94, 0.0]]],
+        i: [[[0.5, 1.0], [0.5, 0.0]]],
+        j: [[[0.85, 1.0], [0.85, 0.3], [0.5, 0.0], [0.05, 0.03]]],
+        k: [[[0.06, 1.0], [0.06, 0.0]], [[0.97, 0.62], [0.15, 0.3], [0.98, 0.0]]],
+        l: [[[0.5, 1.0], [0.5, 0.0]]],
+        m: [[[0.05, 1.0], [0.05, 0.0], [0.06, 0.78], [0.28, 1.0], [0.5, 0.75], [0.5, 0.0], [0.51, 0.78], [0.75, 1.0], [0.96, 0.75], [0.96, 0.0]]],
+        n: [[[0.06, 1.0], [0.06, 0.0], [0.07, 0.78], [0.5, 1.0], [0.94, 0.72], [0.94, 0.0]]],
+        o: [[[0.75, 0.9], [0.45, 1.0], [0.03, 0.5], [0.5, 0.0], [0.97, 0.5], [0.78, 0.9]]],
+        p: [[[0.06, 1.0], [0.06, 0.0]], [[0.08, 0.9], [0.5, 1.0], [0.97, 0.7], [0.5, 0.38], [0.1, 0.42]]],
+        q: [[[0.75, 0.9], [0.4, 1.0], [0.03, 0.7], [0.4, 0.38], [0.78, 0.48]], [[0.86, 1.0], [0.86, 0.0]]],
+        r: [[[0.08, 1.0], [0.08, 0.0], [0.09, 0.75], [0.5, 1.0], [0.95, 0.85]]],
+        s: [[[0.92, 0.88], [0.5, 1.0], [0.08, 0.75], [0.5, 0.5], [0.92, 0.25], [0.5, 0.0], [0.03, 0.12]]],
+        t: [[[0.3, 1.0], [0.3, 0.12], [0.55, 0.0], [0.98, 0.05]], [[0.0, 0.72], [0.85, 0.72]]],
+        u: [[[0.06, 1.0], [0.06, 0.25], [0.45, 0.0], [0.88, 0.25]], [[0.9, 1.0], [0.9, 0.08], [1.0, 0.0]]],
+        v: [[[0.02, 1.0], [0.5, 0.0], [0.98, 1.0]]],
+        w: [[[0.02, 1.0], [0.25, 0.0], [0.5, 0.95], [0.75, 0.0], [0.98, 1.0]]],
+        x: [[[0.03, 1.0], [0.97, 0.0]], [[0.97, 1.0], [0.03, 0.0]]],
+        y: [[[0.03, 1.0], [0.5, 0.35]], [[0.97, 1.0], [0.5, 0.35], [0.3, 0.05], [0.05, 0.02]]],
+        z: [[[0.05, 1.0], [0.95, 1.0], [0.05, 0.0], [0.97, 0.0]]]
+    };
+    const BATON_MAJUSCULES = {
+        A: [[[0.5, 1.0], [0.02, 0.0]], [[0.5, 1.0], [0.98, 0.0]], [[0.25, 0.3], [0.75, 0.3]]],
+        B: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.6, 1.0], [0.88, 0.77], [0.6, 0.53], [0.08, 0.53], [0.65, 0.52], [0.97, 0.27], [0.65, 0.0], [0.07, 0.0]]],
+        C: [[[0.95, 0.9], [0.55, 1.0], [0.03, 0.5], [0.55, 0.0], [0.97, 0.1]]],
+        D: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.5, 1.0], [0.97, 0.5], [0.5, 0.0], [0.07, 0.0]]],
+        E: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.95, 1.0]], [[0.07, 0.52], [0.85, 0.52]], [[0.07, 0.0], [0.97, 0.0]]],
+        F: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.95, 1.0]], [[0.07, 0.5], [0.85, 0.5]]],
+        G: [[[0.95, 0.88], [0.55, 1.0], [0.03, 0.5], [0.55, 0.0], [0.95, 0.12], [0.95, 0.45], [0.6, 0.45]]],
+        H: [[[0.06, 1.0], [0.06, 0.0]], [[0.94, 1.0], [0.94, 0.0]], [[0.06, 0.52], [0.94, 0.52]]],
+        I: [[[0.5, 1.0], [0.5, 0.0]]],
+        J: [[[0.8, 1.0], [0.8, 0.25], [0.45, 0.0], [0.05, 0.12]]],
+        K: [[[0.07, 1.0], [0.07, 0.0]], [[0.95, 1.0], [0.12, 0.45], [0.97, 0.0]]],
+        L: [[[0.07, 1.0], [0.07, 0.0], [0.97, 0.0]]],
+        M: [[[0.06, 1.0], [0.04, 0.0]], [[0.06, 1.0], [0.5, 0.2]], [[0.94, 1.0], [0.5, 0.2]], [[0.94, 1.0], [0.96, 0.0]]],
+        N: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.93, 0.0]], [[0.93, 1.0], [0.93, 0.0]]],
+        O: [[[0.7, 0.95], [0.5, 1.0], [0.03, 0.5], [0.5, 0.0], [0.97, 0.5], [0.72, 0.95]]],
+        P: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.6, 1.0], [0.95, 0.73], [0.6, 0.46], [0.08, 0.46]]],
+        Q: [[[0.7, 0.95], [0.5, 1.0], [0.03, 0.55], [0.5, 0.1], [0.97, 0.55], [0.72, 0.95]], [[0.55, 0.2], [0.98, 0.0]]],
+        R: [[[0.07, 1.0], [0.07, 0.0]], [[0.07, 1.0], [0.6, 1.0], [0.92, 0.74], [0.6, 0.48], [0.08, 0.48], [0.5, 0.48], [0.97, 0.0]]],
+        S: [[[0.92, 0.9], [0.5, 1.0], [0.06, 0.75], [0.5, 0.5], [0.94, 0.25], [0.5, 0.0], [0.03, 0.1]]],
+        T: [[[0.5, 1.0], [0.5, 0.0]], [[0.02, 1.0], [0.98, 1.0]]],
+        U: [[[0.07, 1.0], [0.07, 0.3], [0.5, 0.0], [0.93, 0.3], [0.93, 1.0]]],
+        V: [[[0.02, 1.0], [0.5, 0.0]], [[0.98, 1.0], [0.5, 0.0]]],
+        W: [[[0.02, 1.0], [0.25, 0.0]], [[0.5, 1.0], [0.25, 0.0]], [[0.5, 1.0], [0.75, 0.0]], [[0.98, 1.0], [0.75, 0.0]]],
+        X: [[[0.03, 1.0], [0.97, 0.0]], [[0.97, 1.0], [0.03, 0.0]]],
+        Y: [[[0.03, 1.0], [0.5, 0.5]], [[0.97, 1.0], [0.5, 0.5]], [[0.5, 0.5], [0.5, 0.0]]],
+        Z: [[[0.05, 1.0], [0.95, 1.0], [0.05, 0.0], [0.97, 0.0]]]
+    };
+    const BATON = Object.assign({ join: false, frame: 'box' }, BATON_MINUSCULES, BATON_MAJUSCULES);
 
-    function concatPath(a, b) {
+    // Ajoute le morceau b à la fin du chemin a. Si b commence par revenir sur la fin de a
+    // sur une courte distance (point de passage tombé un peu au-delà d'un virage), cet
+    // aller-retour parasite est supprimé ; un vrai retour sur le trait (jambage du m) est gardé.
+    function concatPath(a, b, maxBacktrack = 0) {
         if (!a.length) return b.slice();
         const last = a[a.length - 1];
-        const start = b.length && b[0].x === last.x && b[0].y === last.y ? 1 : 0;
-        return a.concat(b.slice(start));
+        let piece = b.length && b[0].x === last.x && b[0].y === last.y ? b.slice(1) : b.slice();
+        let k = 0;
+        while (k < piece.length && k + 2 <= a.length) {
+            const back = a[a.length - 2 - k];
+            if (piece[k].x !== back.x || piece[k].y !== back.y) break;
+            k++;
+        }
+        if (k > 0 && k <= maxBacktrack) {
+            return a.slice(0, a.length - k).concat(piece.slice(k));
+        }
+        return a.concat(piece);
+    }
+
+    // Morceau de chemin : le long du squelette, ou en ligne droite si le squelette est coupé.
+    function pathBetween(sk, from, to) {
+        const path = shortestPath(sk, from, to);
+        if (path) return path;
+        const steps = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.y - from.y)));
+        const line = [];
+        for (let i = 0; i <= steps; i++) {
+            line.push({ x: Math.round(from.x + (to.x - from.x) * i / steps), y: Math.round(from.y + (to.y - from.y) * i / steps) });
+        }
+        return line;
     }
 
     // Construit les traits attendus pour un mot déjà dessiné.
@@ -217,13 +285,46 @@
         const strokes = [];
         const missing = [];
         let current = null;
-        const toPixel = (letter, [u, v]) => ({ x: letter.x0 + u * layout.xh, y: layout.baseline - v * layout.xh });
+        const join = templates.join !== false;
+        const comps = components(sk);
+        // Cadre d'une lettre (modèles bâton) : encre principale du squelette dans la largeur de la lettre.
+        const letterBox = letter => {
+            const margin = layout.xh * 0.05;
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            for (const pixels of comps.list) {
+                if (pixels.length < layout.xh * 0.3) continue;
+                for (const p of pixels) {
+                    if (p.x < letter.x0 - margin || p.x > letter.x1 + margin) continue;
+                    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+                    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+                }
+            }
+            return isFinite(minX) ? { minX, maxX, minY, maxY } : null;
+        };
+        const toPixel = (letter, [u, v]) => {
+            if (templates.frame === 'box') {
+                const b = letter.box;
+                return { x: b.minX + u * (b.maxX - b.minX), y: b.maxY - v * (b.maxY - b.minY) };
+            }
+            return { x: letter.x0 + u * layout.xh, y: layout.baseline - v * layout.xh };
+        };
         const snapRadius = Math.max(8, layout.xh * 0.35);
+        const backtrack = Math.round(layout.xh * 0.35);
 
+        layout.letters.forEach((letter, i) => {
+            if (letter.x1 === undefined) {
+                const next = layout.letters[i + 1];
+                letter.x1 = next ? next.x0 : letter.x0 + layout.xh;
+            }
+        });
         for (const letter of layout.letters) {
             // Les lettres accentuées suivent le tracé de la lettre de base ; l'accent est tracé après le mot.
             const base = letter.char.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const template = templates[letter.char] || templates[base];
+            if (template && templates.frame === 'box') {
+                letter.box = letterBox(letter);
+                if (!letter.box) continue;
+            }
             if (!template) {
                 if (!/\s/.test(letter.char)) missing.push(letter.char);
                 continue;
@@ -235,11 +336,11 @@
                 if (!snapped.length) return;
                 let path = [];
                 // Liaison avec la lettre précédente : seulement pour le premier trait de la lettre.
-                if (strokeIndex === 0 && current && current.points.length) {
+                if (join && strokeIndex === 0 && current && current.points.length) {
                     const link = shortestPath(sk, current.points[current.points.length - 1], snapped[0]);
                     if (link) {
                         path = current.points;
-                        path = concatPath(path, link);
+                        path = concatPath(path, link, backtrack);
                     } else {
                         current = null;
                     }
@@ -248,8 +349,7 @@
                 }
                 if (!path.length) path = [snapped[0]];
                 for (let k = 1; k < snapped.length; k++) {
-                    const piece = shortestPath(sk, path[path.length - 1], snapped[k]);
-                    if (piece) path = concatPath(path, piece);
+                    path = concatPath(path, pathBetween(sk, path[path.length - 1], snapped[k]), backtrack);
                 }
                 if (current) {
                     current.points = path;
@@ -262,11 +362,7 @@
             });
         }
 
-        const backtrack = Math.round(layout.xh * 0.35);
-        for (const stroke of strokes) stroke.points = removeSmallBacktracks(stroke.points, backtrack);
-
         // Points, accents et autres morceaux isolés : après le mot, de gauche à droite, de haut en bas.
-        const comps = components(sk);
         const used = new Set();
         for (const stroke of strokes) {
             for (const p of stroke.points) used.add(comps.label[p.y * sk.width + p.x]);
@@ -285,5 +381,5 @@
         return { strokes: strokes.concat(extras), missing };
     }
 
-    return { thin, skeletonize, nearestSkeletonPixel, shortestPath, components, planWord, CURSIVE };
+    return { thin, skeletonize, nearestSkeletonPixel, shortestPath, components, planWord, CURSIVE, BATON };
 }));
