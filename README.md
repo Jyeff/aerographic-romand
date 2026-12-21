@@ -15,7 +15,9 @@ Adaptation romande et contact : Jean-François Blondelle, jeanfrancois.blondelle
 
 * **Série de mots** : on peut taper jusqu'à 10 mots séparés par des virgules. L'élève passe au mot suivant seulement après un tracé à 3 étoiles. Le QR code contient toute la série.
 
-Lien direct : `?mot=chat,vélo&police=NEFRTypo&taille=grande` (police : Capitales, Andika ou NEFRTypo ; taille : petite, moyenne ou grande).
+* **Tracé guidé** (version test, cursive romande, lettres a c d e i l m n o u pour l'instant) : un point vert montre où commencer et une flèche le sens ; le trait n'avance que s'il suit le chemin dans l'ordre et le bon sens, sinon il s'efface et l'élève reprend. Les points et accents se font après le mot. Tracés décrits d'après la fiche de référence CIIP de l'écriture liée.
+
+Lien direct : `?mot=chat,vélo&police=NEFRTypo&taille=grande` (police : Capitales, Andika ou NEFRTypo ; taille : petite, moyenne ou grande ; ajouter `&mode=guide` pour le tracé guidé).
 
 ---
 

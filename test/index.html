@@ -176,6 +176,24 @@
             margin-top: 12px;
         }
 
+        .guide-message {
+            display: none;
+            text-align: center;
+            font-size: 1.15em;
+            font-weight: bold;
+            color: #1a6b35;
+            margin: -8px 0 12px;
+            min-height: 1.4em;
+        }
+
+        .guide-message.show {
+            display: block;
+        }
+
+        .guide-message.erreur {
+            color: #c0392b;
+        }
+
         .series-progress {
             display: none;
             font-weight: bold;
@@ -381,6 +399,11 @@
                 <option value="moyenne">Taille moyenne</option>
                 <option value="grande" selected>Grande taille</option>
             </select>
+
+            <select id="modeSelect" onchange="changeMode()" aria-label="Mode de tracé">
+                <option value="libre">Tracé libre</option>
+                <option value="guide">Tracé guidé</option>
+            </select>
             
             <button onclick="startExercise()">Commencer</button>
             <button id="qrcodeBtn" onclick="toggleQRCode()">QR code</button>
@@ -403,6 +426,8 @@
                 <canvas id="drawingCanvas" width="800" height="560"></canvas>
                 <canvas id="referenceCanvas" width="800" height="560"></canvas>
             </div>
+
+            <div id="guideMessage" class="guide-message" aria-live="polite"></div>
 
             <div class="color-legend">
                 Chaque couleur représente un tracé continu (du début jusqu'au levé de doigt)
@@ -432,6 +457,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
+    <script src="ductus.js"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -486,6 +512,7 @@
         // Taille du modèle choisie par l'enseignant·e (fraction de la taille maximale).
         const SIZE_FACTORS = { petite: 0.695, moyenne: 0.85, grande: 1 };
         let currentSize = 'grande';
+        let currentMode = 'libre';
 
         function getRomandFontSizePx() {
             const config = ROMAND_FONTS[currentFont];
@@ -550,13 +577,18 @@
             const word = urlParams.get('mot') || urlParams.get('word');
             const font = urlParams.get('police') || urlParams.get('font');
             const size = urlParams.get('taille');
-            return { word, font, size };
+            const mode = urlParams.get('mode');
+            return { word, font, size, mode };
         }
 
         window.onload = function() {
             const params = getParamsFromURL();
             if (params.word) {
                 document.getElementById('wordInput').value = params.word;
+                if (params.mode === 'guide' || params.mode === 'libre') {
+                    document.getElementById('modeSelect').value = params.mode;
+                    currentMode = params.mode;
+                }
                 if (params.size && SIZE_FACTORS[params.size]) {
                     document.getElementById('sizeSelect').value = params.size;
                     currentSize = params.size;
@@ -570,6 +602,13 @@
                 document.getElementById('wordInput').focus();
             }
         };
+
+        function changeMode() {
+            currentMode = document.getElementById('modeSelect').value;
+            if (currentWord) {
+                showCurrentWord();
+            }
+        }
 
         function changeSize() {
             currentSize = document.getElementById('sizeSelect').value;
@@ -710,6 +749,7 @@
             refCtx.fillText(currentWord, referenceCenterX, yPos);
             
             referenceLetterGeometries = extractLetterGeometries();
+            setupGuide(yPos);
         }
 
         function extractLetterGeometries() {
@@ -779,6 +819,7 @@
         }
 
         function startDrawing(e) {
+            if (guide.active) return guideStart(e);
             isDrawing = true;
             ctx.strokeStyle = strokeColors[currentStrokeIndex % strokeColors.length];
             
@@ -805,6 +846,7 @@
         }
 
         function draw(e) {
+            if (guide.active) return guideMove(e);
             if (!isDrawing) return;
             
             e.preventDefault();
@@ -830,6 +872,7 @@
         }
 
         function stopDrawing() {
+            if (guide.active) return guideEnd();
             if (isDrawing) {
                 isDrawing = false;
                 currentStrokeIndex++;
@@ -849,6 +892,239 @@
             drawnPoints = [];
             currentStrokeIndex = 0;
             document.getElementById('scoreDisplay').classList.remove('show');
+            if (guide.active) resetGuide();
+        }
+
+        // ---------- TRACÉ GUIDÉ ----------
+        // L'élève doit suivre le chemin attendu (ordre des traits, sens du geste, lettres dans l'ordre).
+        // Le trait n'avance que s'il suit le chemin dans le bon sens ; s'il s'en écarte,
+        // ce qui vient d'être tracé s'efface et l'élève reprend au point vert.
+        const guide = {
+            active: false,
+            plan: null,
+            strokeIndex: 0,
+            progress: 0,
+            progressAtDown: 0,
+            accepted: [],
+            gesture: null,
+            tolerance: 30,
+            lookAhead: 60,
+            done: false
+        };
+
+        function guideMessage(text, isError = false) {
+            const box = document.getElementById('guideMessage');
+            box.textContent = text;
+            box.classList.toggle('erreur', isError);
+            box.classList.toggle('show', guide.active || Boolean(text));
+        }
+
+        function setupGuide(baselineY) {
+            guide.active = false;
+            guide.plan = null;
+            document.getElementById('validateBtn').style.display = '';
+            document.querySelector('.color-legend').style.display = '';
+            guideMessage('');
+            if (currentMode !== 'guide') return;
+            if (currentFont !== 'NEFRTypo') {
+                guideMessage('Le tracé guidé n\'existe pour l\'instant qu\'en cursive romande.', true);
+                return;
+            }
+            const xh = refCtx.measureText('x').actualBoundingBoxAscent;
+            const wordLeft = referenceCenterX - refCtx.measureText(currentWord).width / 2;
+            const letters = [];
+            let prefix = '';
+            for (const char of Array.from(currentWord)) {
+                letters.push({ char, x0: wordLeft + refCtx.measureText(prefix).width });
+                prefix += char;
+            }
+            const sk = AerographicDuctus.skeletonize(refCtx.getImageData(0, 0, refCanvas.width, refCanvas.height));
+            const plan = AerographicDuctus.planWord(sk, { xh, baseline: baselineY, letters });
+            if (plan.missing.length) {
+                const list = [...new Set(plan.missing)].join(', ');
+                guideMessage(`Le tracé guidé n'est pas encore prêt pour : ${list}. Tracé libre pour ce mot.`, true);
+                return;
+            }
+            guide.plan = plan;
+            guide.tolerance = Math.max(14, xh * 0.3);
+            guide.lookAhead = Math.max(20, Math.round(xh * 0.6));
+            guide.active = true;
+            document.getElementById('validateBtn').style.display = 'none';
+            document.querySelector('.color-legend').style.display = 'none';
+            resetGuide();
+        }
+
+        function resetGuide() {
+            guide.strokeIndex = 0;
+            guide.progress = 0;
+            guide.progressAtDown = 0;
+            guide.accepted = [];
+            guide.gesture = null;
+            guide.done = false;
+            guideMessage('Pose le doigt sur le point vert et suis la flèche.');
+            renderGuide();
+        }
+
+        function guidePoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const source = e.touches ? e.touches[0] : e;
+            return {
+                x: (source.clientX - rect.left) * canvas.width / rect.width,
+                y: (source.clientY - rect.top) * canvas.height / rect.height
+            };
+        }
+
+        function currentPath() {
+            return guide.plan.strokes[guide.strokeIndex].points;
+        }
+
+        function guideStart(e) {
+            if (e.touches) e.preventDefault();
+            if (guide.done || !guide.plan) return;
+            const p = guidePoint(e);
+            const path = currentPath();
+            const target = path[guide.progress];
+            if (Math.hypot(p.x - target.x, p.y - target.y) > guide.tolerance * 1.3) {
+                guideMessage('Commence sur le point vert.', true);
+                return;
+            }
+            guide.progressAtDown = guide.progress;
+            guide.gesture = [p];
+            guideMessage('');
+            // Un point (sur le i, par exemple) : toucher le point vert suffit.
+            if (path.length <= 4) completeStroke();
+            renderGuide();
+        }
+
+        function guideMove(e) {
+            if (!guide.gesture) return;
+            e.preventDefault();
+            const target = guidePoint(e);
+            // Un geste rapide saute des pixels entre deux événements : on le découpe en petits pas.
+            const last = guide.gesture[guide.gesture.length - 1];
+            const steps = Math.max(1, Math.ceil(Math.hypot(target.x - last.x, target.y - last.y) / (guide.tolerance * 0.4)));
+            for (let k = 1; k <= steps && guide.gesture; k++) {
+                guideStep({ x: last.x + (target.x - last.x) * k / steps, y: last.y + (target.y - last.y) * k / steps });
+            }
+            renderGuide();
+        }
+
+        function guideStep(p) {
+            guide.gesture.push(p);
+            const path = currentPath();
+            // On avance le long du chemin tant que cela rapproche du doigt (pas de saut d'une
+            // partie du tracé à une autre, même proche, comme dans la boucle du l) :
+            // on n'avance donc que dans le sens du geste.
+            const dist = i => Math.hypot(path[i].x - p.x, path[i].y - p.y);
+            const limit = Math.min(path.length - 1, guide.progress + guide.lookAhead);
+            let best = guide.progress, bestDistance = dist(best);
+            for (let k = guide.progress; k < limit && dist(k + 1) <= bestDistance + 3; k++) {
+                if (dist(k + 1) < bestDistance) { bestDistance = dist(k + 1); best = k + 1; }
+            }
+            let nearest = bestDistance;
+            for (let i = Math.max(0, guide.progress - 6); i < guide.progress; i++) nearest = Math.min(nearest, dist(i));
+            if (nearest > guide.tolerance) {
+                // Écart : on efface ce geste et on revient au point de reprise.
+                guide.progress = guide.progressAtDown;
+                guide.gesture = null;
+                guideMessage('Oups, tu es sorti du chemin. Reprends au point vert.', true);
+                return;
+            }
+            if (best > guide.progress) guide.progress = best;
+            if (guide.progress >= path.length - 3) completeStroke();
+        }
+
+        function completeStroke() {
+            guide.accepted.push(guide.gesture);
+            guide.gesture = null;
+            guide.strokeIndex++;
+            guide.progress = 0;
+            if (guide.strokeIndex >= guide.plan.strokes.length) {
+                finishGuide();
+                return;
+            }
+            guideMessage('Bien ! Lève le doigt et continue au point vert.');
+        }
+
+        function guideEnd() {
+            if (!guide.gesture) return;
+            // Doigt levé au milieu d'un trait : on garde ce qui est fait, l'élève reprend au point vert.
+            guide.accepted.push(guide.gesture);
+            guide.gesture = null;
+            if (!guide.done) guideMessage('Reprends au point vert, sans lever le doigt si possible.');
+            renderGuide();
+        }
+
+        function finishGuide() {
+            guide.done = true;
+            renderGuide();
+            guideMessage('Bravo, le mot est tracé dans le bon ordre et le bon sens !');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            let html = '<div class="result-title">Bravo !</div>';
+            if (wordList.length > 1) {
+                html += wordIndex === wordList.length - 1
+                    ? `<div class="series-message">Tu as réussi tous les mots !</div>
+                       <button class="series-button" onclick="nextWord()">Recommencer la série</button>`
+                    : `<button class="series-button" onclick="nextWord()">Mot suivant</button>`;
+            }
+            scoreDisplay.innerHTML = html;
+            scoreDisplay.classList.add('show');
+        }
+
+        function drawPolyline(points, color, width) {
+            if (!points || points.length < 2) return;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+            ctx.stroke();
+        }
+
+        function renderGuide() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!guide.plan) return;
+            const strokes = guide.plan.strokes;
+            // Partie du chemin déjà réussie, en vert.
+            for (let s = 0; s < Math.min(guide.strokeIndex, strokes.length); s++) {
+                drawPolyline(strokes[s].points, 'rgba(39, 174, 96, 0.55)', 10);
+            }
+            if (!guide.done) {
+                drawPolyline(currentPath().slice(0, guide.progress + 1), 'rgba(39, 174, 96, 0.55)', 10);
+            }
+            // Traces de l'élève.
+            for (const g of guide.accepted) drawPolyline(g, '#2c3e8f', 4);
+            if (guide.gesture) drawPolyline(guide.gesture, '#2c3e8f', 4);
+            if (guide.done) return;
+            // Point de reprise et flèche du sens.
+            const path = currentPath();
+            const here = path[guide.progress];
+            const ahead = path[Math.min(path.length - 1, guide.progress + Math.round(guide.lookAhead * 0.5))];
+            if (!guide.gesture) {
+                ctx.fillStyle = 'rgba(39, 174, 96, 0.9)';
+                ctx.beginPath();
+                ctx.arc(here.x, here.y, Math.max(10, guide.tolerance * 0.45), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const angle = Math.atan2(ahead.y - here.y, ahead.x - here.x);
+            const len = Math.max(26, guide.tolerance * 1.2);
+            const tipX = here.x + Math.cos(angle) * len, tipY = here.y + Math.sin(angle) * len;
+            ctx.strokeStyle = '#c0392b';
+            ctx.fillStyle = '#c0392b';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(here.x + Math.cos(angle) * len * 0.35, here.y + Math.sin(angle) * len * 0.35);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+            ctx.save();
+            ctx.translate(tipX, tipY);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(10, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.closePath();
+            ctx.fill();
+            ctx.restore();
         }
 
         function validateDrawing() {
@@ -956,7 +1232,7 @@
             }
 
             const baseURL = window.location.origin + window.location.pathname;
-            const fullURL = `${baseURL}?mot=${encodeURIComponent(word)}&police=${encodeURIComponent(currentFont)}&taille=${encodeURIComponent(currentSize)}`;
+            const fullURL = `${baseURL}?mot=${encodeURIComponent(word)}&police=${encodeURIComponent(currentFont)}&taille=${encodeURIComponent(currentSize)}&mode=${encodeURIComponent(currentMode)}`;
             
             document.getElementById('urlDisplay').textContent = fullURL;
             

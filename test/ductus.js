@@ -185,6 +185,25 @@
         n: [[[0.0, 0.5], [0.16, 0.9], [0.16, 0.05], [0.16, 0.75], [0.5, 1.0], [0.76, 0.6], [0.77, 0.1], [0.9, 0.02], [1.19, 0.55]]]
     };
 
+    // Retire les petits allers-retours parasites (quand un point de passage tombe un peu
+    // au-delà d'un virage) : le chemin revient sur un pixel déjà vu peu avant.
+    function removeSmallBacktracks(path, maxLength) {
+        const out = [];
+        const seen = new Map();
+        for (const p of path) {
+            const key = p.x + ',' + p.y;
+            const at = seen.get(key);
+            if (at !== undefined && out.length - at <= maxLength) {
+                for (let k = at + 1; k < out.length; k++) seen.delete(out[k].x + ',' + out[k].y);
+                out.length = at + 1;
+                continue;
+            }
+            seen.set(key, out.length);
+            out.push(p);
+        }
+        return out;
+    }
+
     function concatPath(a, b) {
         if (!a.length) return b.slice();
         const last = a[a.length - 1];
@@ -242,6 +261,9 @@
                 if (strokeIndex > 0) current = null;
             });
         }
+
+        const backtrack = Math.round(layout.xh * 0.35);
+        for (const stroke of strokes) stroke.points = removeSmallBacktracks(stroke.points, backtrack);
 
         // Points, accents et autres morceaux isolés : après le mot, de gauche à droite, de haut en bas.
         const comps = components(sk);
