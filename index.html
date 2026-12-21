@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AéroGraphic : l'aérobic pour écrire !</title>
+    <style>
+        @font-face {
+            font-family: 'BelleAllureCE';
+            src: url('polices/BelleAllureCE-Fin.otf') format('opentype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        @font-face {
+            font-family: 'BelleAllureCM';
+            src: url('polices/BelleAllureCM-Fin.otf') format('opentype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        @font-face {
+            font-family: 'BelleAllureGS';
+            src: url('polices/BelleAllureGS-Fin.otf') format('opentype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        /* Polices Marelle existantes */
+        @font-face {
+            font-family: 'Marelle';
+            src: url('polices/Marelle-Regular.ttf') format('truetype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        @font-face {
+            font-family: 'MarelleBaton';
+            src: url('polices/MarelleBaton-Regular.ttf') format('truetype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        /* NOUVELLES POLICES : Marelle LIGNE (cursive avec lignes) */
+        @font-face {
+            font-family: 'MarelleLIGNES';
+            src: url('polices/MarelleLIGNES-Regular.otf') format('opentype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        /* NOUVELLES POLICES : Marelle LIGNE Bâton (scripte bâton avec lignes) */
+        @font-face {
+            font-family: 'MarelleLIGNESBaton';
+            src: url('polices/MarelleLIGNESBaton-Regular.otf') format('opentype');
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            align-items: stretch;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1.2em;
+        }
+
+        select {
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1.1em;
+            background: white;
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        .canvas-container {
+            position: relative;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 3px solid #667eea;
+            min-height: 350px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        #modelText {
+            font-family: 'BelleAllureCE', cursive;
+            font-size: 120px;
+            text-align: center;
+            color: rgba(102, 126, 234, 0.4);
+            font-feature-settings: "liga" 1, "clig" 1, "dlig" 1;
+            letter-spacing: 0px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            pointer-events: none;
+            z-index: 1;
+            padding: 0 20px;
+            white-space: nowrap;
+        }
+
+        #drawingCanvas {
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            aspect-ratio: 8 / 3;
+            cursor: crosshair;
+            background: transparent;
+            touch-action: none;
+            position: relative;
+            z-index: 2;
+        }
+
+        #referenceCanvas {
+            display: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .score-display {
+            background: #176b5b;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-stars {
+            color: #ffd166;
+            font-size: 2.6em;
+            line-height: 1;
+            letter-spacing: 0;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .score-display.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .instruction {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .color-legend {
+            text-align: center;
+            color: #666;
+            margin-top: 10px;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+
+        #resetBtn {
+            background: #e74c3c;
+        }
+
+        #resetBtn:hover {
+            background: #c0392b;
+        }
+
+        #validateBtn {
+            background: #27ae60;
+        }
+
+        #validateBtn:hover {
+            background: #229954;
+        }
+
+        #qrcodeBtn {
+            background: #3498db;
+        }
+
+        #qrcodeBtn:hover {
+            background: #2980b9;
+        }
+
+        #qrcodeBtn.active {
+            background: #2c3e50;
+        }
+
+        .qrcode-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        .qrcode-section.show {
+            display: block;
+        }
+
+        #qrcodeImage {
+            margin: 20px auto;
+            display: block;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .url-display {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        footer {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+            color: #666;
+            margin-top: auto;
+        }
+
+        footer p {
+            margin: 5px 0;
+        }
+
+        footer a {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        footer a:hover {
+            color: #764ba2;
+        }
+
+        .evaluation-diagnostics {
+            margin-top: 16px;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.45);
+            border-radius: 6px;
+            text-align: left;
+            font: 13px/1.5 monospace;
+        }
+
+        .evaluation-diagnostics summary {
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+        }
+
+        .diagnostic-letter {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        @media (max-width: 700px) {
+            .canvas-container {
+                min-height: 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✏️  💪 C'est parti pour s'entraîner ! 🏋️‍♂️</h1>
+        
+        <div class="input-section">
+            <input type="text" id="wordInput" placeholder="Entrez un mot à tracer..." maxlength="20">
+            
+            <select id="fontSelect" onchange="changeFont()">
+                <option value="BelleAllureCE">BelleAllure CE</option>
+                <option value="BelleAllureCM">BelleAllure CM</option>
+                <option value="BelleAllureGS">BelleAllure GS</option>
+                <option value="Marelle">Marelle</option>
+                <option value="MarelleBaton">Marelle Bâton</option>
+                <!-- NOUVELLES POLICES AJOUTÉES -->
+                <option value="MarelleLIGNES">Marelle LIGNES (cursive)</option>
+                <option value="MarelleLIGNESBaton">Marelle LIGNES Bâton</option>
+            </select>
+            
+            <button onclick="startExercise()">Commencer</button>
+            <button id="qrcodeBtn" onclick="toggleQRCode()">📱 QR Code</button>
+        </div>
+
+        <div class="qrcode-section" id="qrcodeSection">
+            <h3>Scannez ce QR Code pour accéder directement au mot :</h3>
+            <canvas id="qrcodeImage"></canvas>
+            <div class="url-display" id="urlDisplay"></div>
+        </div>
+
+        <div id="exerciseArea" style="display: none;">
+            <div class="instruction">
+                Tracez les lettres en suivant le modèle gris :
+            </div>
+            
+            <div class="canvas-container">
+                <div id="modelText"></div>
+                <canvas id="drawingCanvas" width="800" height="300"></canvas>
+                <canvas id="referenceCanvas" width="800" height="300"></canvas>
+            </div>
+
+            <div class="color-legend">
+                💡 Chaque couleur représente un tracé continu (du début jusqu'au levé de doigt)
+            </div>
+
+            <div class="controls">
+                <button id="resetBtn" onclick="clearCanvas()">🗑️ Effacer</button>
+                <button id="validateBtn" onclick="validateDrawing()">✓ Valider</button>
+            </div>
+
+            <div id="scoreDisplay" class="score-display"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p><strong>Une application libre (GNU GPL) d'Hervé ALLESANT, Polices de Jean Boyault et police Marelle</strong></p>
+        <p>Contact : <a href="mailto:herve.allesant@ac-aix-marseille.fr">herve.allesant@ac-aix-marseille.fr</a></p>
+        <p>Le geste graphique sur tablettes, ce que dit la <a href="https://www.sciencedirect.com/science/article/abs/pii/S0360131516301439">recherche.</a></p>
+        <p><a href="https://forge.apps.education.fr" target="_blank">Hébergée sur la forge des communs numériques éducatifs</a></p>
+        <p><a href="https://forge.apps.education.fr/professeurherve/aerographic" target="_blank">Le dépot de cette application</a></p>
+    </footer>
+
+    <script src="evaluation.js"></script>
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const refCanvas = document.getElementById('referenceCanvas');
+        const refCtx = refCanvas.getContext('2d');
+        
+        let isDrawing = false;
+        let currentWord = '';
+        let currentFont = 'BelleAllureCE';
+        let drawnPoints = [];
+        let qrcodeVisible = false;
+        let currentStrokeIndex = 0;
+        let referenceLetterGeometries = [];
+
+        // Palette de couleurs pour les différents tracés
+        const strokeColors = [
+            '#667eea', '#e74c3c', '#27ae60', '#f39c12', '#9b59b6',
+            '#3498db', '#e91e63', '#00bcd4', '#ff5722', '#8bc34a'
+        ];
+
+        // Configuration des polices disponibles
+        const fontConfig = {
+            'BelleAllureCE': {
+                name: 'BelleAllure CE',
+                family: 'BelleAllureCE, cursive'
+            },
+            'BelleAllureCM': {
+                name: 'BelleAllure CM',
+                family: 'BelleAllureCM, cursive'
+            },
+            'BelleAllureGS': {
+                name: 'BelleAllure GS',
+                family: 'BelleAllureGS, cursive'
+            },
+            'Marelle': {
+                name: 'Marelle',
+                family: 'Marelle, cursive'
+            },
+            'MarelleBaton': {
+                name: 'Marelle Bâton',
+                family: 'MarelleBaton, sans-serif'
+            },
+            'MarelleLIGNES': {
+                name: 'Marelle LIGNES',
+                family: 'MarelleLIGNES, cursive'
+            },
+            'MarelleLIGNESBaton': {
+                name: 'Marelle LIGNES Bâton',
+                family: 'MarelleLIGNESBaton, sans-serif'
+            }
+        };
+
+        // ---------- FONCTIONS POUR POLICES MARELLE (correction descendantes) ----------
+        // Retourne la taille de police optimale (px) - réduite pour les Marelle
+        function getOptimalFontSizePx() {
+            const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
+            if (marelleFonts.includes(currentFont)) {
+                // Taille réduite pour que les descendantes (j, f, etc.) tiennent dans la hauteur de 300px
+                return 72;
+            } else {
+                // Polices BelleAllure : taille confortable
+                return 120;
+            }
+        }
+        
+        // Retourne un décalage vertical (en pixels) pour les polices Marelle.
+        // Valeur négative = remonte le texte, laissant plus d'espace en bas pour les boucles descendantes.
+        function getVerticalOffset() {
+            const marelleFonts = ['Marelle', 'MarelleBaton', 'MarelleLIGNES', 'MarelleLIGNESBaton'];
+            if (marelleFonts.includes(currentFont)) {
+                // Décaler vers le haut de 18 pixels pour bien dégager le bas
+                return -18;
+            }
+            return 0;
+        }
+
+        function getCanvasDisplayScale() {
+            const displayWidth = canvas.getBoundingClientRect().width;
+            return displayWidth > 0 ? displayWidth / canvas.width : 1;
+        }
+        
+        // Met à jour la position verticale du texte modèle (div) pour qu'il soit aligné avec le canvas de référence
+        function updateModelTextPosition() {
+            const modelDiv = document.getElementById('modelText');
+            if (!modelDiv) return;
+            const offset = getVerticalOffset() * getCanvasDisplayScale();
+            // Ajuster la transformation : on garde le centrage horizontal et on ajoute le décalage vertical
+            modelDiv.style.transform = `translate(-50%, calc(-50% + ${offset}px))`;
+        }
+        
+        // Met à jour la taille de police du modèle
+        function updateModelTextFontSize() {
+            const modelDiv = document.getElementById('modelText');
+            if (modelDiv) {
+                modelDiv.style.fontSize = `${getOptimalFontSizePx() * getCanvasDisplayScale()}px`;
+                modelDiv.style.fontFamily = fontConfig[currentFont].family;
+                modelDiv.style.fontFeatureSettings = '"liga" 1, "clig" 1, "dlig" 1';
+                updateModelTextPosition(); // repositionner après changement de police
+            }
+        }
+        
+        // -------------------------------------------------------------------------
+
+        // Configuration du dessin
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        function getParamsFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const word = urlParams.get('mot') || urlParams.get('word');
+            const font = urlParams.get('police') || urlParams.get('font');
+            return { word, font };
+        }
+
+        window.onload = function() {
+            const params = getParamsFromURL();
+            if (params.word) {
+                document.getElementById('wordInput').value = params.word;
+                if (params.font && fontConfig[params.font]) {
+                    document.getElementById('fontSelect').value = params.font;
+                    currentFont = params.font;
+                }
+                startExercise();
+            } else {
+                document.getElementById('wordInput').focus();
+            }
+        };
+
+        function changeFont() {
+            currentFont = document.getElementById('fontSelect').value;
+            const modelTextDiv = document.getElementById('modelText');
+            modelTextDiv.style.fontFamily = fontConfig[currentFont].family;
+            // Appliquer la taille adaptée et la position verticale
+            updateModelTextFontSize();
+            
+            if (currentWord) {
+                clearCanvas();
+                generateReferenceImage();
+            }
+        }
+
+        function startExercise() {
+            const input = document.getElementById('wordInput');
+            currentWord = input.value.trim();
+            
+            if (!currentWord) {
+                alert('Veuillez entrer un mot !');
+                return;
+            }
+
+            const modelTextDiv = document.getElementById('modelText');
+            modelTextDiv.textContent = currentWord;
+            modelTextDiv.style.fontFamily = fontConfig[currentFont].family;
+            document.getElementById('exerciseArea').style.display = 'block';
+            // La taille dépend de la largeur réellement affichée du canvas.
+            updateModelTextFontSize();
+            document.getElementById('scoreDisplay').classList.remove('show');
+            clearCanvas();
+            referenceLetterGeometries = [];
+            
+            // Générer l'image de référence avec la taille et le décalage adaptés
+            setTimeout(() => generateReferenceImage(), 100);
+        }
+
+        function generateReferenceImage() {
+            // Effacer le canvas de référence
+            refCtx.clearRect(0, 0, refCanvas.width, refCanvas.height);
+            
+            // Récupérer la taille optimale et le décalage vertical
+            const fontSizePx = getOptimalFontSizePx();
+            const verticalOffset = getVerticalOffset();
+            const fontFamilyStr = fontConfig[currentFont].family;
+            refCtx.font = `${fontSizePx}px ${fontFamilyStr}`;
+            refCtx.textAlign = 'center';
+            refCtx.textBaseline = 'middle';
+            refCtx.fillStyle = '#000000';
+            
+            // Activer les ligatures
+            refCtx.canvas.style.fontFeatureSettings = '"liga" 1, "clig" 1, "dlig" 1';
+            
+            // Dessiner le texte modèle avec le décalage vertical (pour que modèle et dessin coïncident)
+            const yPos = refCanvas.height / 2 + verticalOffset;
+            refCtx.fillText(currentWord, refCanvas.width / 2, yPos);
+            
+            referenceLetterGeometries = extractLetterGeometries();
+        }
+
+        function extractLetterGeometries() {
+            const characters = Array.from(currentWord);
+            const wordMetrics = refCtx.measureText(currentWord);
+            const wordWidth = wordMetrics.width;
+            const wordLeft = refCanvas.width / 2 - wordWidth / 2;
+            const wordInkLeft = refCanvas.width / 2 - wordMetrics.actualBoundingBoxLeft;
+            const wordInkRight = refCanvas.width / 2 + wordMetrics.actualBoundingBoxRight;
+            const standardCapitalMetrics = refCtx.measureText('H');
+            const standardLetterHeight =
+                standardCapitalMetrics.actualBoundingBoxAscent + standardCapitalMetrics.actualBoundingBoxDescent ||
+                getOptimalFontSizePx();
+            const letters = [];
+            let prefix = '';
+
+            for (const character of characters) {
+                const start = wordLeft + refCtx.measureText(prefix).width;
+                prefix += character;
+                const end = wordLeft + refCtx.measureText(prefix).width;
+                if (!/\s/.test(character)) {
+                    letters.push({
+                        character,
+                        center: (start + end) / 2,
+                        height: standardLetterHeight
+                    });
+                }
+            }
+
+            return letters.map((letter, index) => {
+                const previousCenter = index > 0 ? letters[index - 1].center : wordLeft;
+                const nextCenter = index < letters.length - 1
+                    ? letters[index + 1].center
+                    : wordLeft + wordWidth;
+                const startX = Math.max(0, Math.floor(index > 0 ? (previousCenter + letter.center) / 2 : wordInkLeft));
+                const endX = Math.min(
+                    refCanvas.width,
+                    Math.ceil(index < letters.length - 1 ? (letter.center + nextCenter) / 2 : wordInkRight)
+                );
+                const cropWidth = Math.max(1, endX - startX);
+                const imageData = refCtx.getImageData(startX, 0, cropWidth, refCanvas.height);
+                const geometry = AerographicEvaluation.extractReferenceGeometry(
+                    imageData,
+                    AerographicEvaluation.EVALUATION_THRESHOLDS.pointsPerLetter
+                );
+                geometry.points = geometry.points.map(point => ({ x: point.x + startX, y: point.y }));
+                geometry.bounds.minX += startX;
+                geometry.bounds.maxX += startX;
+                geometry.letter = letter.character;
+                geometry.letterHeight = letter.height;
+                return geometry;
+            }).filter(geometry => geometry.points.length);
+        }
+
+        function toggleQRCode() {
+            const qrcodeSection = document.getElementById('qrcodeSection');
+            const qrcodeBtn = document.getElementById('qrcodeBtn');
+            
+            if (qrcodeVisible) {
+                qrcodeSection.classList.remove('show');
+                qrcodeBtn.classList.remove('active');
+                qrcodeVisible = false;
+            } else {
+                generateQRCode();
+                qrcodeVisible = true;
+            }
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            ctx.strokeStyle = strokeColors[currentStrokeIndex % strokeColors.length];
+            
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+                e.preventDefault();
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            const x = (clientX - rect.left) * canvas.width / rect.width;
+            const y = (clientY - rect.top) * canvas.height / rect.height;
+            
+            // Limiter aux bords du canvas (éviter les valeurs hors limites)
+            const clampedX = Math.min(Math.max(0, x), canvas.width);
+            const clampedY = Math.min(Math.max(0, y), canvas.height);
+            
+            ctx.beginPath();
+            ctx.moveTo(clampedX, clampedY);
+            drawnPoints.push({x: clampedX, y: clampedY, strokeIndex: currentStrokeIndex});
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            let x = (clientX - rect.left) * canvas.width / rect.width;
+            let y = (clientY - rect.top) * canvas.height / rect.height;
+            
+            // Clamping pour rester dans le canevas
+            x = Math.min(Math.max(0, x), canvas.width);
+            y = Math.min(Math.max(0, y), canvas.height);
+            
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            drawnPoints.push({x, y, strokeIndex: currentStrokeIndex});
+        }
+
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                currentStrokeIndex++;
+            }
+        }
+
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawnPoints = [];
+            currentStrokeIndex = 0;
+            document.getElementById('scoreDisplay').classList.remove('show');
+        }
+
+        function validateDrawing() {
+            if (drawnPoints.length === 0) {
+                alert('Veuillez tracer quelque chose avant de valider !');
+                return;
+            }
+            if (!referenceLetterGeometries.length) {
+                alert('Le modèle est encore en préparation. Réessaie dans un instant.');
+                return;
+            }
+
+            const evaluation = calculateEvaluation();
+            displayEvaluation(evaluation);
+        }
+
+        function getUserStrokes() {
+            const strokes = [];
+            for (const point of drawnPoints) {
+                if (!strokes[point.strokeIndex]) strokes[point.strokeIndex] = [];
+                strokes[point.strokeIndex].push({ x: point.x, y: point.y });
+            }
+            return strokes.filter(Boolean);
+        }
+
+        function calculateEvaluation() {
+            return AerographicEvaluation.evaluateWordTrace(referenceLetterGeometries, getUserStrokes());
+        }
+
+        function displayEvaluation(evaluation) {
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const feedback = [
+                'Essaie encore 👍',
+                'À améliorer… 😉',
+                'Bon tracé ! 😀',
+                'Excellent tracé ! 👏'
+            ][evaluation.stars];
+            const stars = '★'.repeat(evaluation.stars) + '☆'.repeat(3 - evaluation.stars);
+            scoreDisplay.innerHTML = `
+                <div class="result-stars" role="img" aria-label="${evaluation.stars} étoile${evaluation.stars === 1 ? '' : 's'} sur 3">${stars}</div>
+                <div class="result-title">${feedback}</div>
+            `;
+
+            /* Diagnostic développeur temporairement désactivé.
+               Retirer ce commentaire pour réactiver ?debugEvaluation=1.
+            const debugMode = new URLSearchParams(window.location.search).get('debugEvaluation') === '1';
+            if (debugMode) {
+                const thresholds = AerographicEvaluation.EVALUATION_THRESHOLDS;
+                const format = value => Number.isFinite(value) ? value.toFixed(3) : 'n/a';
+                const formatSmall = value => Number.isFinite(value) ? value.toFixed(6) : 'n/a';
+                const formatPValue = value => Number.isFinite(value) ? value.toExponential(3) : 'n/a';
+                const letterDiagnostics = evaluation.letters.map((letter, index) => `
+                    <div class="diagnostic-letter">
+                        <strong>Lettre ${index + 1} : ${letter.letter}</strong><br>
+                        Hauteur de référence (majuscule H) : ${format(letter.height)} px<br>
+                        Rayon de tolérance (${(thresholds.toleranceRatio * 100).toFixed(0)} %) : ${format(letter.toleranceRadius)} px<br>
+                        Nombre de points : ${letter.pointCount}<br>
+                        Q : ${format(letter.q)}<br>
+                        Q normalisé : ${formatSmall(letter.qNormalized)}<br>
+                        Degrés de liberté effectifs : ${letter.degreesOfFreedom}<br>
+                        p-value estimée : ${formatPValue(letter.pValue)}<br>
+                        Niveau : ${letter.level}<br>
+                        Étoiles : ${'★'.repeat(letter.stars)}${'☆'.repeat(3 - letter.stars)}
+                    </div>
+                `).join('');
+                scoreDisplay.insertAdjacentHTML('beforeend', `
+                    <details class="evaluation-diagnostics" open>
+                        <summary>Diagnostic de l’évaluation</summary>
+                        <div>Q modèle moyen : ${format(evaluation.model.qPerLetter)}</div>
+                        <div>Q des segments ajoutés : ${format(evaluation.additions.qPerLetter)}</div>
+                        <div>p-value finale estimée : ${formatPValue(evaluation.pValue)}</div>
+                        <div>Niveau final : ${evaluation.level}</div>
+                        <div>DDL effectifs : ${thresholds.effectiveDegreesOfFreedom}</div>
+                        <div>Échelle chi² : ${thresholds.chiSquareScale}</div>
+                        ${letterDiagnostics}
+                    </details>
+                `);
+            }
+            */
+            scoreDisplay.classList.add('show');
+        }
+
+        function generateQRCode() {
+            const input = document.getElementById('wordInput');
+            const word = input.value.trim();
+            
+            if (!word) {
+                alert('Veuillez entrer un mot d\'abord !');
+                return;
+            }
+
+            const baseURL = window.location.origin + window.location.pathname;
+            const fullURL = `${baseURL}?mot=${encodeURIComponent(word)}&police=${encodeURIComponent(currentFont)}`;
+            
+            document.getElementById('urlDisplay').textContent = fullURL;
+            
+            const qrcodeCanvas = document.getElementById('qrcodeImage');
+            const qrSize = 256;
+            qrcodeCanvas.width = qrSize;
+            qrcodeCanvas.height = qrSize;
+            
+            const qrCodeURL = `https://api.qrserver.com/v1/create-qr-code/?size=${qrSize}x${qrSize}&data=${encodeURIComponent(fullURL)}`;
+            
+            const qrCtx = qrcodeCanvas.getContext('2d');
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                qrCtx.clearRect(0, 0, qrSize, qrSize);
+                qrCtx.drawImage(img, 0, 0, qrSize, qrSize);
+            };
+            img.src = qrCodeURL;
+            
+            document.getElementById('qrcodeSection').classList.add('show');
+            document.getElementById('qrcodeBtn').classList.add('active');
+        }
+
+        // Événement Entrée sur le champ mot
+        document.getElementById('wordInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') startExercise();
+        });
+        
+        // Lors d'un redimensionnement, on conserve la position verticale correcte
+        window.addEventListener('resize', () => {
+            if (currentWord) {
+                updateModelTextFontSize();
+            }
+        });
+    </script>
+</body>
+</html>

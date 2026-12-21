@@ -1,0 +1,7 @@
+{
+  "name": "aerographic",
+  "private": true,
+  "scripts": {
+    "test": "node --test evaluation.test.js"
+  }
+}
