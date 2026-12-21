@@ -492,7 +492,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
-    <script src="ductus.js?v=20261221d"></script>
+    <script src="ductus.js?v=20261221e"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -1305,25 +1305,13 @@
                     }
                 }
             });
-            // Numéro et point de départ de chaque trait (le trait suivant dessus s'ils se superposent).
-            for (let s = strokes.length - 1; s >= 0; s--) {
-                const stroke = strokes[s], pts = stroke.points;
-                const isCurrent = s === guide.strokeIndex && !guide.done;
-                if (s >= guide.strokeIndex && !guide.done) {
-                    const p0 = pts[0];
-                    const r = xh * 0.17;
-                    pc.fillStyle = isCurrent ? '#27ae60' : '#7f8cc0';
-                    pc.beginPath();
-                    pc.arc(p0.x, p0.y, r, 0, Math.PI * 2);
-                    pc.fill();
-                    if (strokes.length > 1) {
-                        pc.fillStyle = '#ffffff';
-                        pc.font = `bold ${Math.round(r * 1.4)}px sans-serif`;
-                        pc.textAlign = 'center';
-                        pc.textBaseline = 'middle';
-                        pc.fillText(String(s + 1), p0.x, p0.y + r * 0.05);
-                    }
-                }
+            // Pour les plus jeunes : pas de numéros, seulement le point de départ du trait en cours.
+            if (!guide.done && !guide.gesture) {
+                const p0 = currentPath()[guide.progress];
+                pc.fillStyle = '#27ae60';
+                pc.beginPath();
+                pc.arc(p0.x, p0.y, xh * 0.17, 0, Math.PI * 2);
+                pc.fill();
             }
             // Position actuelle.
             if (!guide.done) {

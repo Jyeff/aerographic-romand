@@ -348,12 +348,19 @@
         const comps = components(sk);
         // Cadre d'une lettre (modèles bâton) : encre principale du squelette dans la largeur de la lettre.
         const letterBox = letter => {
+            // Encre principale seulement : le plus grand morceau dans la largeur de la lettre
+            // (un accent ou un point ne doit pas agrandir le cadre, comme sur le É).
             const margin = layout.xh * 0.05;
-            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            const inside = p => p.x >= letter.x0 - margin && p.x <= letter.x1 + margin;
+            let main = null, mainCount = 0;
             for (const pixels of comps.list) {
-                if (pixels.length < layout.xh * 0.3) continue;
-                for (const p of pixels) {
-                    if (p.x < letter.x0 - margin || p.x > letter.x1 + margin) continue;
+                const count = pixels.filter(inside).length;
+                if (count > mainCount) { mainCount = count; main = pixels; }
+            }
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            if (main && mainCount >= layout.xh * 0.3) {
+                for (const p of main) {
+                    if (!inside(p)) continue;
                     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
                     minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
                 }
