@@ -177,12 +177,28 @@
         c: [[[0.55, 0.77], [0.35, 1.0], [0.02, 0.5], [0.35, 0.02], [0.73, 0.52]]],
         d: [[[0.6, 0.88], [0.35, 1.0], [0.02, 0.5], [0.35, 0.02], [0.6, 0.5], [0.6, 1.85], [0.62, 0.15], [0.8, 0.03], [1.05, 0.55]]],
         e: [[[-0.24, 0.08], [0.21, 0.55], [0.32, 0.96], [0.08, 0.63], [0.25, 0.04], [0.73, 0.55]]],
-        i: [[[-0.02, 0.5], [0.17, 0.95], [0.18, 0.1], [0.3, 0.02], [0.6, 0.55]]],
+        i: [[[-0.02, 0.5], [0.17, 0.95, 1], [0.18, 0.1], [0.3, 0.02], [0.6, 0.55]]],
         l: [[[0.0, 0.53], [0.45, 1.6], [0.3, 1.85], [0.2, 1.5], [0.2, 0.3], [0.4, 0.02], [0.63, 0.58]]],
         o: [[[0.55, 0.85], [0.35, 1.0], [0.02, 0.5], [0.35, 0.0], [0.68, 0.45], [0.6, 0.85], [0.75, 0.48], [1.0, 0.58]]],
-        u: [[[0.0, 0.51], [0.16, 0.92], [0.16, 0.12], [0.45, 0.02], [0.76, 0.94], [0.77, 0.12], [0.9, 0.02], [1.21, 0.55]]],
-        m: [[[0.0, 0.5], [0.16, 0.9], [0.16, 0.05], [0.16, 0.75], [0.45, 1.0], [0.74, 0.6], [0.74, 0.05], [0.74, 0.75], [1.04, 1.0], [1.36, 0.5], [1.4, 0.1], [1.5, 0.02], [1.79, 0.55]]],
-        n: [[[0.0, 0.5], [0.16, 0.9], [0.16, 0.05], [0.16, 0.75], [0.5, 1.0], [0.76, 0.6], [0.77, 0.1], [0.9, 0.02], [1.19, 0.55]]]
+        u: [[[0.0, 0.51], [0.16, 0.92, 1], [0.16, 0.12], [0.45, 0.02], [0.76, 0.94], [0.77, 0.12], [0.9, 0.02], [1.21, 0.55]]],
+        m: [[[0.0, 0.5], [0.16, 0.9, 1], [0.16, 0.05], [0.16, 0.75], [0.45, 1.0], [0.74, 0.6], [0.74, 0.05], [0.74, 0.75], [1.04, 1.0], [1.36, 0.5], [1.4, 0.1], [1.5, 0.02], [1.79, 0.55]]],
+        n: [[[0.0, 0.5], [0.16, 0.9, 1], [0.16, 0.05], [0.16, 0.75], [0.5, 1.0], [0.76, 0.6], [0.77, 0.1], [0.9, 0.02], [1.19, 0.55]]],
+        b: [[[0.0, 0.5], [0.35, 1.45], [0.28, 1.85], [0.18, 1.5], [0.18, 0.3], [0.4, 0.0], [0.72, 0.35], [0.75, 0.55], [0.62, 0.9, 1], [0.76, 0.55], [0.92, 0.43], [1.1, 0.55]]],
+        f: [[[0.0, 0.5], [0.33, 1.45], [0.27, 1.85], [0.17, 1.5], [0.17, 0.3], [0.17, -0.9, 1], [0.17, 0.36], [0.32, 0.33], [0.55, 0.55]]],
+        g: [[[0.55, 0.88], [0.3, 1.0], [0.0, 0.5], [0.3, 0.02], [0.55, 0.2], [0.6, 0.92, 1], [0.6, -0.6], [0.42, -0.93], [0.32, -0.6], [0.55, -0.15], [0.66, 0.05], [0.9, 0.55]]],
+        h: [[[0.0, 0.5], [0.35, 1.45], [0.28, 1.85], [0.17, 1.5], [0.17, 0.03, 1], [0.17, 0.78], [0.45, 0.92], [0.75, 0.6], [0.76, 0.1], [0.88, 0.02], [1.15, 0.55]]],
+        j: [[[0.0, 0.5], [0.17, 0.92, 1], [0.17, 0.0], [0.17, -0.6], [0.02, -0.93], [-0.08, -0.65], [0.12, -0.2], [0.25, 0.05], [0.45, 0.55]]],
+        k: [[[0.0, 0.5], [0.33, 1.45], [0.27, 1.85], [0.17, 1.5], [0.17, 0.03, 1], [0.17, 0.7], [0.42, 0.88], [0.62, 0.7], [0.42, 0.52], [0.2, 0.47], [0.5, 0.05], [0.66, 0.02], [1.0, 0.55]]],
+        p: [[[0.0, 0.5], [0.14, 0.9, 1], [0.14, 0.0], [0.14, -0.9, 1], [0.14, 0.75], [0.42, 0.92], [0.68, 0.7], [0.7, 0.1], [0.8, 0.02], [1.1, 0.55]]],
+        q: [[[0.55, 0.85], [0.3, 1.0], [0.0, 0.5], [0.3, 0.02], [0.55, 0.2], [0.58, 0.92, 1], [0.58, 0.0], [0.58, -0.9]]],
+        r: [[[0.03, 0.05], [0.35, 0.88], [0.47, 0.83], [0.65, 0.9], [0.65, 0.1], [0.75, 0.02], [1.07, 0.55]]],
+        s: [[[-0.25, 0.05], [0.1, 0.4], [0.45, 0.92], [0.45, 0.2], [0.2, 0.0], [-0.03, 0.22]]],
+        t: [[[0.0, 0.5], [0.18, 0.85], [0.18, 1.55, 1], [0.18, 0.05], [0.3, 0.0], [0.6, 0.55]], { defer: true, points: [[0.18, 1.25], [0.45, 1.25]] }],
+        v: [[[-0.1, 0.48], [0.1, 0.9, 1], [0.12, 0.3], [0.4, 0.0], [0.7, 0.3], [0.72, 0.55], [0.58, 0.92, 1], [0.72, 0.55], [0.9, 0.43], [1.08, 0.55]]],
+        w: [[[0.0, 0.5], [0.15, 0.92, 1], [0.15, 0.2], [0.45, 0.0], [0.72, 0.25], [0.72, 0.92, 1], [0.72, 0.25], [1.0, 0.0], [1.3, 0.3], [1.37, 0.55], [1.25, 0.92, 1], [1.37, 0.55], [1.52, 0.43], [1.72, 0.55]]],
+        x: [[[0.0, 0.5], [0.25, 0.92], [0.5, 0.6], [0.45, 0.15], [0.22, 0.0], [-0.05, 0.25]], [[0.9, 0.76], [0.62, 0.92], [0.5, 0.6], [0.55, 0.15], [0.78, 0.0], [1.17, 0.55]]],
+        y: [[[0.0, 0.5], [0.15, 0.9, 1], [0.15, 0.2], [0.4, 0.0], [0.65, 0.1], [0.72, 0.92, 1], [0.71, 0.0], [0.66, -0.7], [0.5, -0.93], [0.45, -0.7], [0.66, -0.2], [0.8, 0.05], [1.05, 0.55]]],
+        z: [[[0.0, 0.5], [0.25, 0.92], [0.55, 0.75], [0.48, 0.38], [0.6, 0.05], [0.62, -0.4], [0.45, -0.93], [0.35, -0.7], [0.55, -0.15], [0.65, 0.05], [0.87, 0.55]]]
     };
 
     // ---------- Modèles bâton (police Andika) ----------
@@ -342,6 +358,7 @@
             return { strokes: strokes.concat(marks), missing };
         }
         const strokes = [];
+        const deferred = [];
         const missing = [];
         let current = null;
         const join = templates.join !== false;
@@ -395,11 +412,28 @@
                 if (!/\s/.test(letter.char)) missing.push(letter.char);
                 continue;
             }
-            template.forEach((waypoints, strokeIndex) => {
-                const snapped = waypoints
-                    .map(w => nearestSkeletonPixel(sk, ...Object.values(toPixel(letter, w)), snapRadius))
-                    .filter(Boolean);
+            template.forEach((entry, strokeIndex) => {
+                // Un trait { defer: true } (barre du t) se fait après le mot, sans couper la liaison.
+                const waypoints = Array.isArray(entry) ? entry : entry.points;
+                // Un 3e nombre à 1 ([u, v, 1]) marque un demi-tour voulu (haut d'un jambage qu'on
+                // redescend) : le retour sur le trait est alors toujours gardé.
+                const snappedAll = waypoints.map(w => {
+                    const p = nearestSkeletonPixel(sk, ...Object.values(toPixel(letter, w)), snapRadius);
+                    return p ? { p, keep: w[2] === 1 } : null;
+                }).filter(Boolean);
+                const snapped = snappedAll.map(item => item.p);
+                const trimAfter = k => (snappedAll[k - 1].keep ? 0 : backtrack);
                 if (!snapped.length) return;
+                if (!Array.isArray(entry) && entry.defer) {
+                    let alone = [snapped[0]];
+                    for (let k = 1; k < snapped.length; k++) {
+                        alone = concatPath(alone, pathBetween(sk, alone[alone.length - 1], snapped[k]), backtrack);
+                    }
+                    deferred.push({ points: alone, letters: [letter.char], kind: 'extra' });
+                    return;
+                }
+                // Deuxième trait d'une lettre (x) : on lève le crayon, puis la liaison repart de ce trait.
+                if (strokeIndex > 0 && join) current = null;
                 let path = [];
                 // Liaison avec la lettre précédente : seulement pour le premier trait de la lettre.
                 if (join && strokeIndex === 0 && current && current.points.length) {
@@ -415,7 +449,7 @@
                 }
                 if (!path.length) path = [snapped[0]];
                 for (let k = 1; k < snapped.length; k++) {
-                    path = concatPath(path, pathBetween(sk, path[path.length - 1], snapped[k]), backtrack);
+                    path = concatPath(path, pathBetween(sk, path[path.length - 1], snapped[k]), trimAfter(k));
                 }
                 if (current) {
                     current.points = path;
@@ -424,13 +458,13 @@
                     current = { points: path, letters: [letter.char], kind: strokeIndex === 0 ? 'main' : 'extra' };
                     strokes.push(current);
                 }
-                if (strokeIndex > 0) current = null;
+                if (strokeIndex > 0 && !join) current = null;
             });
         }
 
         // Points, accents et autres morceaux isolés : après le mot, de gauche à droite, de haut en bas.
         const used = new Set();
-        for (const stroke of strokes) {
+        for (const stroke of strokes.concat(deferred)) {
             for (const p of stroke.points) used.add(comps.label[p.y * sk.width + p.x]);
         }
         const extras = comps.list
@@ -444,7 +478,7 @@
                 return { points: path, letters: [], kind: 'mark', minX };
             })
             .sort((a, b) => a.minX - b.minX);
-        const all = strokes.concat(extras);
+        const all = strokes.concat(deferred, extras);
         for (const stroke of all) stroke.points = smoothPath(stroke.points, layout.xh);
         return { strokes: all, missing };
     }

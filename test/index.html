@@ -492,7 +492,7 @@
     </footer>
 
     <script src="evaluation.js"></script>
-    <script src="ductus.js?v=20261221e"></script>
+    <script src="ductus.js?v=20261221f"></script>
     <script>
         const canvas = document.getElementById('drawingCanvas');
         const ctx = canvas.getContext('2d');
@@ -1185,6 +1185,14 @@
             // Partie du chemin déjà réussie, en vert.
             for (let s = 0; s < Math.min(guide.strokeIndex, strokes.length); s++) {
                 drawPolyline(strokes[s].points, 'rgba(39, 174, 96, 0.55)', 10);
+                // Point du i ou du j, une fois touché : on le dessine, comme s'il était écrit.
+                if (strokes[s].points.length <= 4) {
+                    const d = strokes[s].points[0];
+                    ctx.fillStyle = '#2c3e8f';
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, Math.max(6, guide.xh * 0.08), 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
             if (!guide.done) {
                 drawPolyline(currentPath().slice(0, guide.progress + 1), 'rgba(39, 174, 96, 0.55)', 10);
@@ -1285,6 +1293,12 @@
                 panelPolyline(pc, pts, isCurrent ? '#8f99c4' : '#c4c8d8', xh * 0.09);
                 // Partie réussie, en vert.
                 if (doneUpTo > 0) panelPolyline(pc, pts.slice(0, doneUpTo + 1), '#27ae60', xh * 0.16);
+                if (pts.length <= 4) {
+                    pc.fillStyle = s < guide.strokeIndex || guide.done ? '#27ae60' : (isCurrent ? '#8f99c4' : '#c4c8d8');
+                    pc.beginPath();
+                    pc.arc(pts[0].x, pts[0].y, xh * 0.1, 0, Math.PI * 2);
+                    pc.fill();
+                }
                 // Flèches de sens, peu nombreuses : seulement sur le trait en cours, une au départ,
                 // une après chaque changement de direction (haut d'un jambage), et une de loin en loin
                 // sur les longs passages.
